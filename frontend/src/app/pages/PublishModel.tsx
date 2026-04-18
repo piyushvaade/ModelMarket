@@ -42,9 +42,46 @@ export function PublishModel() {
     }
   };
 
-  const handlePublish = () => {
-    toast.success("Model published successfully!");
-    setTimeout(() => navigate("/my-models"), 1500);
+  const handlePublish = async () => {
+    if (!window.ethereum) return toast.error("MetaMask not found");
+    
+    const loadingToast = toast.loading("Publishing to blockchain...");
+    
+    try {
+      const { ethers } = await import("ethers");
+      const { CONTRACT_ADDRESS, CONTRACT_ABI } = await import("../lib/blockchain");
+      
+      const provider = new ethers.BrowserProvider(window.ethereum);
+      const signer = await provider.getSigner();
+      const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+      
+      // Fetch current fee data to avoid 'gas tip too low' errors on Polygon Amoy
+      const feeData = await provider.getFeeData();
+      
+      // Convert price to Wei
+      const priceInWei = ethers.parseEther(formData.price || "0");
+      const mockIpfsHash = `Qm${Math.random().toString(36).substring(2, 15)}`; // Simulated IPFS hash for MVP
+      
+      // Force a minimum of 30 Gwei for the priority fee (tip) as Amoy sometimes requires it
+      const minTip = ethers.parseUnits("30", "gwei");
+      const maxPriorityFeePerGas = feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas > minTip
+        ? (feeData.maxPriorityFeePerGas * 150n) / 100n 
+        : minTip;
+
+      const tx = await contract.publishModel(mockIpfsHash, priceInWei, {
+        maxPriorityFeePerGas: maxPriorityFeePerGas,
+        maxFeePerGas: (feeData.maxFeePerGas || ethers.parseUnits("50", "gwei")) + minTip
+      });
+      toast.loading("Transaction pending...", { id: loadingToast });
+      
+      await tx.wait();
+      
+      toast.success("Model published on-chain successfully!", { id: loadingToast });
+      setTimeout(() => navigate("/my-models"), 1500);
+    } catch (error: any) {
+      console.error(error);
+      toast.error(error.reason || error.message || "Failed to publish model", { id: loadingToast });
+    }
   };
 
   const steps = [

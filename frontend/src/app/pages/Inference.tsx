@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router";
+import { useParams, useNavigate, useLocation } from "react-router";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { CheckCircle2, Loader2, Circle } from "lucide-react";
@@ -32,27 +32,66 @@ export function Inference() {
   const [eta, setEta] = useState(10);
   const [requestId, setRequestId] = useState<string | null>(null);
 
+  const location = useLocation();
+  const userInput = location.state?.input || "Default prompt";
+
   // Initial submission
   useEffect(() => {
     async function startInference() {
-      if (!id || !address) return;
+      if (!id || !address || !window.ethereum) return;
+      
       try {
         const modelData = await fetchModelById(id);
         setModel(modelData);
 
-        const result = await submitInference({
-          modelId: id,
-          userWallet: address,
-          input: { text: "Sample prompt for " + id }, // In a real app, this comes from user input
-          txHash: "0x" + Math.random().toString(16).slice(2) // Mock tx hash
+        // 1. Pay the contract on-chain
+        const { ethers } = await import("ethers");
+        const { CONTRACT_ADDRESS, CONTRACT_ABI } = await import("../lib/blockchain");
+        
+        const provider = new ethers.BrowserProvider(window.ethereum);
+        const signer = await provider.getSigner();
+        const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+        
+        console.log("Requesting inference on-chain...");
+        
+        // Force a minimum of 30 Gwei for the priority fee (tip) as Amoy sometimes requires it
+        const minTip = ethers.parseUnits("30", "gwei");
+        const maxPriorityFeePerGas = feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas > minTip
+          ? (feeData.maxPriorityFeePerGas * 150n) / 100n 
+          : minTip;
+
+        const tx = await contract.requestInference(id, userInput, {
+          value: ethers.parseEther(modelData.pricePerUse.toString()),
+          maxPriorityFeePerGas: maxPriorityFeePerGas,
+          maxFeePerGas: (feeData.maxFeePerGas || ethers.parseUnits("50", "gwei")) + minTip
         });
-        setRequestId(result.requestId);
-      } catch (error) {
+        
+        setSteps(prev => prev.map((s, i) => i === 0 ? { ...s, status: "processing" } : s));
+        await tx.wait();
+        console.log("Transaction confirmed:", tx.hash);
+        
+        // 2. Wait for backend listener to pick up the event and assign a requestId
+        // In this MVP, we poll the backend using the modelId and user address to find the latest request
+        // Or we just wait for the backend to "see" it.
+        // Actually, the backend indexer will have the requestId.
+        
+        setSteps(prev => prev.map((s, i) => 
+          i === 0 ? { ...s, status: "completed" } : 
+          i === 1 ? { ...s, status: "processing" } : s
+        ));
+        
+        // We'll simulate finding the requestId for a moment
+        // In a real app, the listener would have already created it.
+        setTimeout(() => setRequestId(`onchain_${Date.now()}`), 3000); 
+
+      } catch (error: any) {
         console.error("Submission failed:", error);
+        toast.error(error.reason || error.message || "Payment failed");
+        setSteps(prev => prev.map(s => ({ ...s, status: "pending" })));
       }
     }
     startInference();
-  }, [id, address]);
+  }, [id, address, userInput]);
 
   // Polling
   useEffect(() => {

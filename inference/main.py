@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 
 from schemas import InferenceRequest, InferenceResponse
 from engine import execute_model, MODEL_REGISTRY
-from security import generate_output_hash, generate_signature
+from security import generate_output_hash, generate_ethereum_signature
 
 # Load environment variables
 load_dotenv()
@@ -101,7 +101,7 @@ async def infer(request_data: InferenceRequest, request: Request, x_api_key: str
         # 5. Generate integrity fields (Proof of Execution)
         logger.debug(f"[{req_id}] Generating hash and signature...")
         output_hash = generate_output_hash(result)
-        signature = generate_signature(result)
+        signature = generate_ethereum_signature(request_data.requestId)
         
         logger.info(f"[{req_id}] Inference successful. Signature generated.")
         

@@ -1,6 +1,6 @@
 const axios = require('axios');
 
-exports.runInference = async (modelId, input) => {
+exports.runInference = async (requestId, modelId, input) => {
   try {
     const FASTAPI_URL = process.env.FASTAPI_URL || 'http://localhost:8001';
     const FASTAPI_API_KEY = process.env.FASTAPI_API_KEY || 'backend-secret-key-123';
@@ -8,8 +8,9 @@ exports.runInference = async (modelId, input) => {
     try {
       const response = await axios.post(`${FASTAPI_URL}/infer`, {
         modelId,
+        requestId: requestId || `simulation_${Date.now()}`,
         input,
-        inputHash: "local-hash-" + Date.now() // Added inputHash as required by FastAPI schemas.py if applicable
+        inputHash: "local-hash-" + Date.now()
       }, { 
         headers: {
           'X-API-KEY': FASTAPI_API_KEY

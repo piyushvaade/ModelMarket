@@ -150,7 +150,7 @@ export function MyModels() {
 
                   <div>
                     <div className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-1">Revenue</div>
-                    <div className="font-bold text-lg text-primary">{formatCurrency(model.revenue || (model.usageCount * model.pricePerUse))}</div>
+                    <div className="font-bold text-lg text-primary">{formatCurrency(model.revenue || (model.usageCount * model.pricePerUse) || 0)}</div>
                   </div>
 
                   <div className="flex-shrink-0">

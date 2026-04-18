@@ -5,7 +5,8 @@ const bodyParser = require('body-parser');
 const modelRoutes = require('./routes/modelRoutes');
 const inferenceRoutes = require('./routes/inferenceRoutes');
 const earningRoutes = require('./routes/earningRoutes');
-const { startEventListener } = require('./blockchain/listener');
+const { startSync } = require('./blockchain/eventListener');
+
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -26,8 +27,8 @@ app.get('/health', (req, res) => {
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   
-  // Start blockchain event listener
-  startEventListener().catch(err => {
-    console.error('Failed to start blockchain listener:', err.message);
+  // Start robust blockchain sync
+  startSync().catch(err => {
+    console.error('Failed to start blockchain sync:', err.message);
   });
 });

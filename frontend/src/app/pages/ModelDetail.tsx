@@ -53,6 +53,8 @@ export function ModelDetail() {
     );
   }
 
+  const [userInput, setUserInput] = useState("");
+
   const handleRunModel = () => {
     if (!isConnected) {
       setShowConnectPrompt(true);
@@ -61,10 +63,19 @@ export function ModelDetail() {
       });
       return;
     }
+    
+    if (!userInput.trim()) {
+      toast.error("Input Required", {
+        description: "Please enter a prompt or data for the model to process.",
+      });
+      return;
+    }
+
     toast.success("Deployment sequence started", {
       description: `Initializing ${model.name} on decentralized nodes...`,
     });
-    navigate(`/inference/${model.id}`);
+    
+    navigate(`/inference/${model.id}`, { state: { input: userInput } });
   };
 
   const gradients = [
@@ -220,6 +231,16 @@ export function ModelDetail() {
                 <div className="flex items-baseline gap-2 mb-8">
                   <span className="text-5xl font-black">{formatCurrency(model.pricePerUse)}</span>
                   <span className="text-sm font-bold opacity-80 uppercase tracking-tighter">per execution</span>
+                </div>
+
+                <div className="mb-6 space-y-2">
+                  <label className="text-[10px] font-black uppercase tracking-widest opacity-80">Your Prompt / Input</label>
+                  <textarea
+                    className="w-full bg-white/10 border border-white/20 rounded-xl p-3 text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30 min-h-[100px]"
+                    placeholder="Enter instructions for the AI..."
+                    value={userInput}
+                    onChange={(e) => setUserInput(e.target.value)}
+                  />
                 </div>
 
                 {showConnectPrompt && (

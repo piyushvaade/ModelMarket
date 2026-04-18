@@ -49,15 +49,30 @@ exports.processInference = async (requestId, modelId, input) => {
     const request = requests.get(requestId);
     request.status = 'processing';
 
-    const aiResponse = await aiService.runInference(modelId, input);
+    const aiResponse = await aiService.runInference(requestId, modelId, input);
     
     request.status = 'completed';
     request.output = aiResponse.output;
+    request.signature = aiResponse.signature;
     request.completedAt = new Date();
     
-    // In a real app, we'd trigger the on-chain settlement here
-    // But for the hackathon, we'll simulate it
-    console.log(`Inference completed for ${requestId}. Ready for settlement.`);
+    // Perform on-chain settlement ONLY if it's a numeric on-chain requestId
+    const isNumeric = /^\d+$/.test(requestId);
+    if (isNumeric) {
+      console.log(`Settling inference for request ${requestId} on-chain...`);
+      const { contract } = require('../blockchain/contract');
+      
+      try {
+        const tx = await contract.settleInference(requestId, aiResponse.signature);
+        console.log(`✅ Settlement Transaction submitted: ${tx.hash}`);
+        await tx.wait();
+        console.log(`✅ Settlement Confirmed for request ${requestId}`);
+      } catch (contractError) {
+        console.error(`On-chain settlement failed for ${requestId}:`, contractError.message);
+      }
+    } else {
+      console.log(`Inference request ${requestId} is off-chain (Simulation). Skipping settlement.`);
+    }
     
   } catch (error) {
     console.error(`Inference failed for ${requestId}:`, error.message);

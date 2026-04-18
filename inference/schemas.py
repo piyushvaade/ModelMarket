@@ -2,6 +2,7 @@ from pydantic import BaseModel
 
 class InferenceRequest(BaseModel):
     modelId: str
+    requestId: str
     input: str
     inputHash: str
 

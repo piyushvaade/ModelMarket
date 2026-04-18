@@ -122,14 +122,14 @@ export function ModelCard({ model, loading }: ModelCardProps) {
                   ))}
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-xs font-black text-foreground">{model.rating}</span>
+                  <span className="text-xs font-black text-foreground">{model.rating || 0}</span>
                   <span className="text-[9px] text-muted-foreground uppercase font-black tracking-tighter">
-                    {model.usageCount.toLocaleString()} USES
+                    {(model.usageCount || 0).toLocaleString()} USES
                   </span>
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-lg font-black text-primary leading-none mb-1">{formatCurrency(model.pricePerUse)}</div>
+                <div className="text-lg font-black text-primary leading-none mb-1">{formatCurrency(model.pricePerUse || 0)}</div>
                 <div className="text-[9px] text-muted-foreground uppercase font-black tracking-widest">per use</div>
               </div>
             </div>

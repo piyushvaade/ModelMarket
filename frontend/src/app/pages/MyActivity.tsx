@@ -1,3 +1,5 @@
+import { useState, useEffect } from "react";
+import { useWallet } from "../contexts/WalletContext";
 import { motion } from "motion/react";
 import { Clock, CheckCircle2, XCircle, ArrowUpRight, Filter } from "lucide-react";
 import { Card } from "../components/ui/Card";
@@ -55,8 +57,37 @@ const ACTIVITY_DATA = [
 ];
 
 export function MyActivity() {
-  const totalSpent = ACTIVITY_DATA.reduce((sum, item) => sum + item.cost, 0);
-  const completedCount = ACTIVITY_DATA.filter(item => item.status === "completed").length;
+  const { isConnected, address } = useWallet();
+  const [activities, setActivities] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadActivity() {
+      if (!address) return;
+      try {
+        const data = await import("../lib/api").then(api => api.fetchEarnings(address));
+        // Transform transaction data to activity format
+        const logs = data.transactions?.map((tx: any, idx: number) => ({
+          id: idx.toString(),
+          modelName: tx.modelName || "Inference Execution",
+          modelId: tx.modelId || "1",
+          timestamp: new Date(tx.timestamp).toLocaleTimeString(),
+          status: "completed",
+          cost: parseFloat(tx.amount),
+          executionTime: "1.2s",
+        })) || [];
+        setActivities(logs);
+      } catch (error) {
+        console.error("Failed to load activity:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    if (isConnected) loadActivity();
+  }, [isConnected, address]);
+
+  const totalSpent = activities.reduce((sum, item) => sum + item.cost, 0);
+  const completedCount = activities.length;
 
   return (
     <div className="max-w-6xl mx-auto space-y-10">
@@ -77,8 +108,8 @@ export function MyActivity() {
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {[
-          { label: "Total Resource Spent", value: formatCurrency(totalSpent), icon: ArrowUpRight, color: "text-primary", bg: "bg-primary/10", detail: `Across ${ACTIVITY_DATA.length} model runs` },
-          { label: "Inference Reliability", value: `${((completedCount / ACTIVITY_DATA.length) * 100).toFixed(0)}%`, icon: CheckCircle2, color: "text-success", bg: "bg-success/10", detail: `${completedCount} successful deployments` },
+          { label: "Total Yield (Earning)", value: formatCurrency(totalSpent), icon: ArrowUpRight, color: "text-primary", bg: "bg-primary/10", detail: `Across ${activities.length} model runs` },
+          { label: "Inference Reliability", value: completedCount > 0 ? "100%" : "0%", icon: CheckCircle2, color: "text-success", bg: "bg-success/10", detail: `${completedCount} successful deployments` },
           { label: "Avg Execution Time", value: "0.94s", icon: Clock, color: "text-amber-500", bg: "bg-amber-500/10", detail: "Global average latency" }
         ].map((stat, i) => (
           <motion.div
@@ -103,64 +134,74 @@ export function MyActivity() {
       <div className="space-y-6">
         <h3 className="text-xl font-bold px-1">Recent Transactions</h3>
         <div className="grid gap-3">
-          {ACTIVITY_DATA.map((activity, i) => (
-            <motion.div
-              key={activity.id}
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.3 + i * 0.05 }}
-              className="group flex flex-col md:flex-row md:items-center justify-between p-5 rounded-2xl border border-border/60 bg-card/40 backdrop-blur-sm hover:bg-card hover:border-primary/20 transition-all premium-shadow premium-shadow-hover"
-            >
-              <div className="flex items-center gap-5 flex-1">
-                <div className={cn(
-                  "rounded-2xl p-3 shadow-sm transition-transform group-hover:scale-110",
-                  activity.status === "completed" ? "bg-success/10" : "bg-destructive/10"
-                )}>
-                  {activity.status === "completed" ? (
-                    <CheckCircle2 className="h-6 w-6 text-success" />
-                  ) : (
-                    <XCircle className="h-6 w-6 text-destructive" />
-                  )}
-                </div>
-
-                <div className="flex-1">
-                  <Link
-                    to={`/model/${activity.modelId}`}
-                    className="text-lg font-bold hover:text-primary transition-colors flex items-center gap-2"
-                  >
-                    {activity.modelName}
-                    <ArrowUpRight className="h-3.5 w-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </Link>
-                  <div className="flex items-center gap-4 text-xs font-bold text-muted-foreground/70 mt-1 uppercase tracking-tighter">
-                    <span className="flex items-center gap-1.5">
-                      <Clock className="h-3 w-3" />
-                      {activity.timestamp}
-                    </span>
-                    {activity.status === "completed" && (
-                      <>
-                        <span className="h-1 w-1 rounded-full bg-border" />
-                        <span className="text-primary">{activity.executionTime} LATENCY</span>
-                      </>
+          {loading ? (
+             Array.from({ length: 3 }).map((_, i) => (
+               <div key={i} className="h-20 bg-card/40 rounded-2xl animate-pulse" />
+             ))
+          ) : activities.length > 0 ? (
+            activities.map((activity, i) => (
+              <motion.div
+                key={activity.id}
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: 0.3 + i * 0.05 }}
+                className="group flex flex-col md:flex-row md:items-center justify-between p-5 rounded-2xl border border-border/60 bg-card/40 backdrop-blur-sm hover:bg-card hover:border-primary/20 transition-all premium-shadow premium-shadow-hover"
+              >
+                <div className="flex items-center gap-5 flex-1">
+                  <div className={cn(
+                    "rounded-2xl p-3 shadow-sm transition-transform group-hover:scale-110",
+                    activity.status === "completed" ? "bg-success/10" : "bg-destructive/10"
+                  )}>
+                    {activity.status === "completed" ? (
+                      <CheckCircle2 className="h-6 w-6 text-success" />
+                    ) : (
+                      <XCircle className="h-6 w-6 text-destructive" />
                     )}
                   </div>
-                </div>
-              </div>
 
-              <div className="flex items-center gap-8 mt-4 md:mt-0 border-t md:border-t-0 pt-4 md:pt-0">
-                <div className="text-right">
-                  <div className="text-lg font-black text-foreground">
-                    {activity.cost > 0 ? formatCurrency(activity.cost) : "FREE"}
+                  <div className="flex-1">
+                    <Link
+                      to={`/model/${activity.modelId}`}
+                      className="text-lg font-bold hover:text-primary transition-colors flex items-center gap-2"
+                    >
+                      {activity.modelName}
+                      <ArrowUpRight className="h-3.5 w-3.5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </Link>
+                    <div className="flex items-center gap-4 text-xs font-bold text-muted-foreground/70 mt-1 uppercase tracking-tighter">
+                      <span className="flex items-center gap-1.5">
+                        <Clock className="h-3 w-3" />
+                        {activity.timestamp}
+                      </span>
+                      {activity.status === "completed" && (
+                        <>
+                          <span className="h-1 w-1 rounded-full bg-border" />
+                          <span className="text-primary">{activity.executionTime} LATENCY</span>
+                        </>
+                      )}
+                    </div>
                   </div>
-                  <Badge
-                    variant={activity.status === "completed" ? "success" : "error"}
-                    className="rounded-full px-3 font-black text-[10px] uppercase border-none mt-1"
-                  >
-                    {activity.status}
-                  </Badge>
                 </div>
-              </div>
-            </motion.div>
-          ))}
+
+                <div className="flex items-center gap-8 mt-4 md:mt-0 border-t md:border-t-0 pt-4 md:pt-0">
+                  <div className="text-right">
+                    <div className="text-lg font-black text-foreground">
+                      {activity.cost > 0 ? formatCurrency(activity.cost) : "FREE"}
+                    </div>
+                    <Badge
+                      variant={activity.status === "completed" ? "success" : "error"}
+                      className="rounded-full px-3 font-black text-[10px] uppercase border-none mt-1"
+                    >
+                      {activity.status}
+                    </Badge>
+                  </div>
+                </div>
+              </motion.div>
+            ))
+          ) : (
+            <div className="text-center py-10 bg-card/20 rounded-3xl border-dashed border-2 border-border/40">
+              <p className="text-muted-foreground font-bold italic">No recent on-chain activity detected for this wallet.</p>
+            </div>
+          )}
         </div>
       </div>
     </div>
