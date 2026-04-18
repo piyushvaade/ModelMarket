@@ -20,8 +20,13 @@ def generate_ethereum_signature(request_id: str) -> str:
         return ""
 
     try:
-        # 1. Convert requestId to 32-byte big-endian integer (uint256)
-        req_id_int = int(request_id)
+        # 1. Extract digits and convert requestId to 32-byte big-endian integer (uint256)
+        import re
+        numeric_id = re.sub(r'\D', '', str(request_id))
+        if not numeric_id:
+            return ""
+            
+        req_id_int = int(numeric_id)
         req_id_bytes = req_id_int.to_bytes(32, byteorder='big')
         
         # 2. Hash it (keccak256)

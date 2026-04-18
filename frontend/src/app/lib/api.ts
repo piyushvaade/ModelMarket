@@ -33,3 +33,32 @@ export async function fetchEarnings(address: string) {
   if (!response.ok) throw new Error('Failed to fetch earnings');
   return response.json();
 }
+
+export async function submitTrial(data: { modelId: string; input: any }) {
+  const response = await fetch(`${BASE_URL}/inference/trial`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) {
+    const errorData = await response.json();
+    throw new Error(errorData.error || 'Trial request failed');
+  }
+  return response.json();
+}
+
+export async function rateModel(modelId: string, rating: number) {
+  const response = await fetch(`${BASE_URL}/models/${modelId}/rate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rating }),
+  });
+  if (!response.ok) throw new Error('Failed to submit rating');
+  return response.json();
+}
+
+export async function fetchUserHistory(wallet: string) {
+  const response = await fetch(`${BASE_URL}/inference/user/${wallet}`);
+  if (!response.ok) throw new Error('Failed to fetch history');
+  return response.json();
+}

@@ -1,51 +1,50 @@
 [
   {
     "id": "1",
-    "name": "Lumina Vision-X",
-    "description": "Advanced multimodal AI for image understanding and generation. Trained on 10B+ parameters with state-of-the-art vision capabilities.",
-    "category": "Multimodal",
+    "name": "FinancialAnalyst-v1",
+    "description": "Analyzes earnings reports, market news, and financial text. Returns structured insights on risks, opportunities, and key metrics.",
+    "category": "Finance",
     "author": "AI Systems Lab",
-    "authorAddress": "0x8f3c1d...a21d",
-    "pricePerUse": 0.05,
+    "authorAddress": "0x8f3c1d9e58a07e981fa76d26648102703e5d0f0",
+    "pricePerUse": 0.02,
     "rating": 4.9,
-    "usageCount": 5204,
+    "usageCount": 1204,
     "featured": true,
-    "tags": ["Vision", "Generation", "Multimodal"],
+    "tags": ["Finance", "Analysis", "Markets"],
     "examples": [
-      { "input": "Analyze the architectural style of this building", "output": "Modern brutalist architecture featuring exposed concrete, geometric forms..." },
-      { "input": "Generate a futuristic cityscape", "output": "[Image generated with neon aesthetics and vertical architecture]" }
+      { "input": "Apple reported Q3 revenue of $85.8 billion...", "output": "### Analysis\nKey Metrics: $85.8B Revenue..." }
     ]
   },
   {
     "id": "2",
-    "name": "SynthText-4 Delta",
-    "description": "Next-generation language model specialized in code generation, technical writing, and natural language processing across 50+ languages.",
-    "category": "NLP",
+    "name": "CodeReviewer-v1",
+    "description": "Reviews code for bugs, security issues, and improvements. Returns a detailed review with quality score.",
+    "category": "Developer Tools",
     "author": "DeepMind Collective",
     "authorAddress": "0x4b2a...7c9e",
-    "pricePerUse": 0.03,
-    "rating": 4.7,
-    "usageCount": 4120,
+    "pricePerUse": 0.015,
+    "rating": 4.8,
+    "usageCount": 2120,
     "featured": true,
-    "tags": ["NLP", "Code", "Generation"],
+    "tags": ["Code", "Security", "Developer"],
     "examples": [
-      { "input": "Write a React component for authentication", "output": "function AuthForm({ onSubmit }) {\n  const [email, setEmail] = useState('')..." }
+      { "input": "def get_user(id): query = 'SELECT * FROM users WHERE id = ' + id...", "output": "### Review\nBugs: SQL Injection Vulnerability..." }
     ]
   },
   {
     "id": "3",
-    "name": "AudioGen Pro",
-    "description": "High-fidelity speech synthesis and audio generation. Create realistic voices, sound effects, and music with 48kHz output quality.",
-    "category": "Audio",
+    "name": "ResearchSummarizer-v1",
+    "description": "Summarizes research papers and long articles into structured insights with key findings and practical implications.",
+    "category": "Research",
     "author": "SoundLab AI",
     "authorAddress": "0x9e7f...3b1c",
-    "pricePerUse": 0.02,
+    "pricePerUse": 0.01,
     "rating": 5.0,
-    "usageCount": 2126,
+    "usageCount": 826,
     "featured": true,
-    "tags": ["Audio", "Voice", "Music"],
+    "tags": ["Research", "Summary", "Academic"],
     "examples": [
-      { "input": "Generate a calm piano melody", "output": "[Audio file: ambient_piano_120bpm.mp3]" }
+      { "input": "This study examined the effects of sleep deprivation...", "output": "### Summary\nMain Finding: 40% reduction in memory retention..." }
     ]
   }
 ]
