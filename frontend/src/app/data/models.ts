@@ -117,7 +117,6 @@ export const MODELS: Model[] = [
 ];
 
 export const CATEGORIES = [
-  "All",
   "Multimodal",
   "NLP",
   "Audio",
