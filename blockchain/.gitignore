@@ -1,0 +1,28 @@
+# Dependencies
+node_modules
+.pnp
+.pnp.js
+
+# Testing
+coverage
+.nyc_output
+
+# Hardhat files
+artifacts
+cache
+typechain
+typechain-types
+
+# Environment variables
+.env
+
+# Deployed addresses (optional to ignore, but often ignored in early dev)
+# deployed_addresses.json
+
+# IDEs
+.vscode
+.idea
+
+# System files
+.DS_Store
+Thumbs.db
