@@ -83,3 +83,13 @@ To maintain focus and ensure execution within hackathon constraints, the followi
 These are reserved for **post-MVP iterations**.
 
 ---
+---
+
+## 🛠 Technical Documentation
+
+For detailed setup, deployment, and integration instructions, refer to the following guides in the `blockchain/` directory:
+
+*   **[Setup Guide](file:///c:/Users/piyus/Desktop/Mavericks_Syn3rgy_ShahidAhmedJikariyaShaikh/blockchain/SETUP_GUIDE.md)**: Network configuration, faucets, and deployment commands.
+*   **[Smart Contract Interfaces](file:///c:/Users/piyus/Desktop/Mavericks_Syn3rgy_ShahidAhmedJikariyaShaikh/blockchain/CONTRACT_INTERFACES.md)**: ABI details, events, and function signatures.
+*   **[Frontend Integration](file:///c:/Users/piyus/Desktop/Mavericks_Syn3rgy_ShahidAhmedJikariyaShaikh/blockchain/FRONTEND_INTEGRATION.md)**: MetaMask connection and transaction handling.
+*   **[Full Layer Validation](file:///c:/Users/piyus/Desktop/Mavericks_Syn3rgy_ShahidAhmedJikariyaShaikh/blockchain/FULL_LAYER_VALIDATION.md)**: End-to-end testing and troubleshooting.
