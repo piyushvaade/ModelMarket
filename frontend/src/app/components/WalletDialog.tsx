@@ -76,13 +76,13 @@ export function WalletDialog({ open, onClose }: WalletDialogProps) {
                       <div className="h-2 w-2 rounded-full bg-success animate-pulse" />
                       <span className="text-sm text-success font-medium">Connected</span>
                     </div>
-                    <div className="font-mono text-lg mb-1">{address}</div>
-                    <div className="text-sm text-muted-foreground">Ethereum Mainnet</div>
+                    <div className="font-mono text-lg mb-1 font-black tracking-tight">{address?.substring(0, 6)}...{address?.substring(address.length - 4)}</div>
+                    <div className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Polygon Amoy Testnet</div>
                   </div>
 
-                  <div className="rounded-lg bg-muted p-4">
-                    <div className="text-sm text-muted-foreground mb-2">Available Balance</div>
-                    <div className="text-3xl font-semibold">{balance} ETH</div>
+                  <div className="rounded-xl bg-card/60 p-6 border border-border shadow-inner">
+                    <div className="text-[10px] text-muted-foreground mb-3 font-black uppercase tracking-widest">Available Balance</div>
+                    <div className="text-4xl font-black tracking-tighter">{parseFloat(balance).toFixed(4)} <span className="text-lg text-primary opacity-80">MATIC</span></div>
                   </div>
 
                   <Button

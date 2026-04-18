@@ -60,7 +60,14 @@ export function PublishModel() {
       
       // Convert price to Wei
       const priceInWei = ethers.parseEther(formData.price || "0");
-      const mockIpfsHash = `Qm${Math.random().toString(36).substring(2, 15)}`; // Simulated IPFS hash for MVP
+      
+      // Serialize metadata for the mock IPFS hash
+      const metadata = {
+        name: formData.name,
+        description: formData.description,
+        category: formData.category
+      };
+      const mockIpfsHash = JSON.stringify(metadata); // Simulated IPFS hash containing metadata
       
       // Force a minimum of 30 Gwei for the priority fee (tip) as Amoy sometimes requires it
       const minTip = ethers.parseUnits("30", "gwei");
@@ -68,7 +75,8 @@ export function PublishModel() {
         ? (feeData.maxPriorityFeePerGas * 150n) / 100n 
         : minTip;
 
-      const tx = await contract.publishModel(mockIpfsHash, priceInWei, {
+      const tx = await contract.registerModel(mockIpfsHash, priceInWei, {
+        value: ethers.parseEther("0.01"), // Anti-spam staking fee
         maxPriorityFeePerGas: maxPriorityFeePerGas,
         maxFeePerGas: (feeData.maxFeePerGas || ethers.parseUnits("50", "gwei")) + minTip
       });
@@ -312,8 +320,8 @@ export function PublishModel() {
             <div className="rounded-lg bg-warning/10 border border-warning/20 p-4">
               <div className="flex gap-3">
                 <AlertCircle className="h-5 w-5 text-warning flex-shrink-0 mt-0.5" />
-                <div className="text-sm">
-                  Once published, your architecture goes live instantly. Verify all details before proceeding.
+                <div className="text-sm font-bold">
+                  Publishing a model requires a fixed stake of 0.01 MATIC on Polygon Amoy. Please confirm before opening MetaMask.
                 </div>
               </div>
             </div>

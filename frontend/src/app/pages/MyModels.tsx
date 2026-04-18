@@ -21,7 +21,7 @@ export function MyModels() {
         // Filter models where authorAddress matches current wallet
         // In a real app, the backend would provide an endpoint for this
         const myModels = data.models.filter((m: any) => 
-          m.authorAddress === address || m.ownerWallet === address
+          m.authorAddress === address || m.ownerWallet === address || m.owner === address
         );
         setModels(myModels);
       } catch (error) {
@@ -33,7 +33,7 @@ export function MyModels() {
     if (isConnected) loadModels();
   }, [isConnected, address]);
 
-  const totalRevenue = models.reduce((sum, m) => sum + (m.revenue || (m.usageCount * m.pricePerUse)), 0);
+  const totalRevenue = models.reduce((sum, m) => sum + (parseFloat(m.revenue) || ((m.usageCount || 0) * (parseFloat(m.pricePerUse || m.price) || 0))), 0);
   const totalUsage = models.reduce((sum, m) => sum + (m.usageCount || 0), 0);
   const liveModels = models.length;
 
@@ -136,7 +136,7 @@ export function MyModels() {
                     </span>
                     <div className="flex items-center gap-1">
                       <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" />
-                      <span className="text-xs font-bold">{model.rating}</span>
+                      <span className="text-xs font-bold">{model.rating || 0}</span>
                     </div>
                   </div>
                 </div>
@@ -150,7 +150,7 @@ export function MyModels() {
 
                   <div>
                     <div className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mb-1">Revenue</div>
-                    <div className="font-bold text-lg text-primary">{formatCurrency(model.revenue || (model.usageCount * model.pricePerUse) || 0)}</div>
+                    <div className="font-bold text-lg text-primary">{formatCurrency(model.revenue || ((model.usageCount || 0) * (parseFloat(model.pricePerUse || model.price) || 0)) || 0)}</div>
                   </div>
 
                   <div className="flex-shrink-0">

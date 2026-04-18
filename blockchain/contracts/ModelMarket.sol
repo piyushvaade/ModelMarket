@@ -16,6 +16,8 @@ contract ModelMarket {
     address public oracleNode;
     uint256 public platformFeePercentage;
 
+    uint256 public constant STAKE_AMOUNT = 0.01 ether;
+
     uint256 public modelCount;
     uint256 public requestCount;
 
@@ -50,11 +52,10 @@ contract ModelMarket {
     // Events
     // ============================================
 
-    event ModelPublished(
+    event ModelRegistered(
         uint256 modelId,
-        address owner,
-        string ipfsHash,
-        uint256 price
+        string cid,
+        address owner
     );
 
     event InferenceRequested(
@@ -86,22 +87,25 @@ contract ModelMarket {
     }
 
     /**
-     * @notice Publishes a new AI model to the marketplace.
-     * @param _ipfsHash The IPFS hash containing the model's metadata or data.
+     * @notice Registers a new AI model to the marketplace with an anti-spam fee.
+     * @param _cid The IPFS hash containing the model's metadata or data.
      * @param _price The price per inference request in wei.
      */
-    function publishModel(string memory _ipfsHash, uint256 _price) public {
+    function registerModel(string memory _cid, uint256 _price) external payable {
+        require(msg.value == STAKE_AMOUNT, "Incorrect stake amount");
         modelCount++;
         
         models[modelCount] = Model({
             id: modelCount,
             owner: msg.sender,
-            ipfsHash: _ipfsHash,
+            ipfsHash: _cid,
             price: _price,
             isActive: true
         });
 
-        emit ModelPublished(modelCount, msg.sender, _ipfsHash, _price);
+        payable(admin).transfer(msg.value);
+
+        emit ModelRegistered(modelCount, _cid, msg.sender);
     }
 
     /**

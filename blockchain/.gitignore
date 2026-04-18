@@ -26,3 +26,6 @@ typechain-types
 # System files
 .DS_Store
 Thumbs.db
+
+server/data/*.json
+blockchain/deployed_addresses.json

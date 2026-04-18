@@ -83,25 +83,32 @@
       },
       {
         "indexed": false,
-        "internalType": "address",
-        "name": "owner",
-        "type": "address"
-      },
-      {
-        "indexed": false,
         "internalType": "string",
-        "name": "ipfsHash",
+        "name": "cid",
         "type": "string"
       },
       {
         "indexed": false,
+        "internalType": "address",
+        "name": "owner",
+        "type": "address"
+      }
+    ],
+    "name": "ModelRegistered",
+    "type": "event"
+  },
+  {
+    "inputs": [],
+    "name": "STAKE_AMOUNT",
+    "outputs": [
+      {
         "internalType": "uint256",
-        "name": "price",
+        "name": "",
         "type": "uint256"
       }
     ],
-    "name": "ModelPublished",
-    "type": "event"
+    "stateMutability": "view",
+    "type": "function"
   },
   {
     "inputs": [],
@@ -198,7 +205,7 @@
     "inputs": [
       {
         "internalType": "string",
-        "name": "_ipfsHash",
+        "name": "_cid",
         "type": "string"
       },
       {
@@ -207,9 +214,9 @@
         "type": "uint256"
       }
     ],
-    "name": "publishModel",
+    "name": "registerModel",
     "outputs": [],
-    "stateMutability": "nonpayable",
+    "stateMutability": "payable",
     "type": "function"
   },
   {

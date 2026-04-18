@@ -1,10 +1,10 @@
-export const CONTRACT_ADDRESS = "0x70523c05CcEa8EfBAe4059C33ADC470C267277b6";
+export const CONTRACT_ADDRESS = "0x25B46b4e37c3cbD8B9A28E1051d3771aaa7Db416";
 
 export const CONTRACT_ABI = [
-  "function publishModel(string memory _ipfsHash, uint256 _price) public",
+  "function registerModel(string memory _cid, uint256 _price) public payable",
   "function requestInference(uint256 _modelId, string memory _input) public payable",
   "function models(uint256 modelId) external view returns (uint256 id, address owner, string ipfsHash, uint256 price, bool isActive)",
-  "event ModelPublished(uint256 modelId, address owner, string ipfsHash, uint256 price)",
+  "event ModelRegistered(uint256 modelId, string cid, address owner)",
   "event InferenceRequested(uint256 requestId, uint256 modelId, address user, uint256 amount, string input)"
 ];
 

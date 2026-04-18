@@ -18,6 +18,7 @@ export function ModelDetail() {
   const [showConnectPrompt, setShowConnectPrompt] = useState(false);
   const [model, setModel] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [userInput, setUserInput] = useState("");
 
   useEffect(() => {
     async function loadModel() {
@@ -53,7 +54,7 @@ export function ModelDetail() {
     );
   }
 
-  const [userInput, setUserInput] = useState("");
+
 
   const handleRunModel = () => {
     if (!isConnected) {
@@ -119,7 +120,7 @@ export function ModelDetail() {
             <div className="absolute inset-0 bg-black/10" />
             <div className="absolute bottom-8 left-8 right-8">
               <Badge className="mb-4 bg-white/20 backdrop-blur-md text-white border-none font-bold px-4 py-1">
-                {model.category.toUpperCase()}
+                {(model.category || 'General').toUpperCase()}
               </Badge>
               <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight drop-shadow-lg">
                 {model.name}
@@ -141,7 +142,17 @@ export function ModelDetail() {
                   </div>
                   <div>
                     <div className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Architect</div>
-                    <div className="font-bold">{model.author}</div>
+                    <div className="font-bold">{model.author || formatAddress(model.owner || "")}</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <User className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Usage Price</div>
+                    <div className="text-3xl font-black text-primary">{formatCurrency(model.pricePerUse || model.price || 0)}</div>
                   </div>
                 </div>
 
@@ -151,7 +162,7 @@ export function ModelDetail() {
                   </div>
                   <div>
                     <div className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Rating</div>
-                    <div className="font-bold">{model.rating} / 5.0</div>
+                    <div className="font-bold">{model.rating || "0.0"} / 5.0</div>
                   </div>
                 </div>
 
@@ -161,7 +172,7 @@ export function ModelDetail() {
                   </div>
                   <div>
                     <div className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Deployments</div>
-                    <div className="font-bold">{model.usageCount.toLocaleString()} calls</div>
+                    <div className="font-bold">{(model?.usageCount || 0).toLocaleString()} calls</div>
                   </div>
                 </div>
               </div>
@@ -170,7 +181,7 @@ export function ModelDetail() {
               <p className="text-muted-foreground leading-relaxed text-lg mb-8">{model.description}</p>
               
               <div className="flex flex-wrap gap-2">
-                {model.tags.map((tag) => (
+                {(model.tags || []).map((tag: string) => (
                   <Badge key={tag} className="bg-accent text-accent-foreground border-none font-bold rounded-md px-3 py-1">
                     #{tag}
                   </Badge>
@@ -191,7 +202,7 @@ export function ModelDetail() {
                 <Badge variant="success" className="bg-success/10 text-success border-none text-[10px] font-black tracking-widest uppercase">Verified</Badge>
               </h3>
               <div className="space-y-6">
-                {model.examples.map((example, idx) => (
+                {(model?.examples || []).map((example: any, idx: number) => (
                   <div key={idx} className="group rounded-2xl bg-accent/30 p-6 space-y-4 border border-transparent hover:border-primary/20 transition-all">
                     <div>
                       <div className="text-[10px] text-primary font-black uppercase tracking-widest mb-2 flex items-center gap-2">
@@ -211,6 +222,11 @@ export function ModelDetail() {
                     </div>
                   </div>
                 ))}
+                {(!model?.examples || model.examples.length === 0) && (
+                  <div className="text-center py-8 text-muted-foreground text-sm font-medium">
+                    No examples provided by the architect.
+                  </div>
+                )}
               </div>
             </Card>
           </motion.div>
@@ -229,7 +245,7 @@ export function ModelDetail() {
               <div className="relative z-10">
                 <div className="text-sm font-bold uppercase tracking-widest opacity-80 mb-2">Inference Cost</div>
                 <div className="flex items-baseline gap-2 mb-8">
-                  <span className="text-5xl font-black">{formatCurrency(model.pricePerUse)}</span>
+                  <span className="text-5xl font-black">{formatCurrency(model.pricePerUse || model.price || 0)}</span>
                   <span className="text-sm font-bold opacity-80 uppercase tracking-tighter">per execution</span>
                 </div>
 
@@ -274,7 +290,7 @@ export function ModelDetail() {
               <h3 className="text-lg font-bold mb-6 uppercase tracking-tight">Trust & Performance</h3>
               <div className="space-y-6">
                 {[
-                  { label: "Verified Architect", value: formatAddress(model.authorAddress), icon: Shield, color: "text-success", bg: "bg-success/10" },
+                  { label: "Verified Architect", value: formatAddress(model.authorAddress || model.owner || ""), icon: Shield, color: "text-success", bg: "bg-success/10" },
                   { label: "Avg Latency", value: "1.2 seconds", icon: Clock, color: "text-primary", bg: "bg-primary/10" },
                   { label: "Success Rate", value: "99.9% Online", icon: Zap, color: "text-amber-500", bg: "bg-amber-500/10" }
                 ].map((item) => (

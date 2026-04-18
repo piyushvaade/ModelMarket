@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const staticModels = require('../data/models.json');
+
 
 const DB_PATH = path.join(__dirname, '../data/dynamic_models.json');
 const TX_PATH = path.join(__dirname, '../data/transactions.json');
@@ -18,8 +18,9 @@ exports.getEarningsByAddress = async (req, res) => {
     const dynamicModels = getData(DB_PATH);
     const transactions = getData(TX_PATH);
     
-    const allModels = [...staticModels, ...dynamicModels];
-    const userModels = allModels.filter(m => (m.owner || m.authorAddress || "").toLowerCase() === addr);
+    // Only use dynamic on-chain models. Mock data is removed for production.
+    const allModels = [...dynamicModels];
+    const userModels = allModels.filter(m => (m.owner || "").toLowerCase() === addr);
     
     const userEarnings = transactions.filter(tx => tx.developer.toLowerCase() === addr);
     const totalEarningsEth = userEarnings.reduce((acc, tx) => acc + parseFloat(tx.amount), 0);

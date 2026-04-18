@@ -23,6 +23,21 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (typeof window.ethereum !== 'undefined') {
       try {
         const provider = new ethers.BrowserProvider(window.ethereum);
+        
+        // Enforce Polygon Amoy Network
+        const network = await provider.getNetwork();
+        if (network.chainId !== 80002n) {
+          try {
+            await window.ethereum.request({
+              method: "wallet_switchEthereumChain",
+              params: [{ chainId: "0x13882" }]
+            });
+          } catch (switchError) {
+            alert("Please switch to the Polygon Amoy Testnet to use this application.");
+            return;
+          }
+        }
+
         const accounts = await provider.send("eth_requestAccounts", []);
         const signer = await provider.getSigner();
         const addr = await signer.getAddress();
@@ -45,18 +60,20 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setBalance("0.00");
   };
 
-  // Auto-connect if already authorized
   useEffect(() => {
     const checkConnection = async () => {
       if (typeof window.ethereum !== 'undefined') {
         const provider = new ethers.BrowserProvider(window.ethereum);
         const accounts = await provider.listAccounts();
         if (accounts.length > 0) {
-          const addr = accounts[0].address;
-          const bal = await provider.getBalance(addr);
-          setAddress(addr);
-          setBalance(ethers.formatEther(bal));
-          setIsConnected(true);
+          const network = await provider.getNetwork();
+          if (network.chainId === 80002n) {
+            const addr = accounts[0].address;
+            const bal = await provider.getBalance(addr);
+            setAddress(addr);
+            setBalance(ethers.formatEther(bal));
+            setIsConnected(true);
+          }
         }
       }
     };

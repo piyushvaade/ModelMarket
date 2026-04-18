@@ -1,32 +1,24 @@
 [
   {
-    "id": "1",
-    "name": "Model 1",
-    "owner": "0xd26Dfba2665B09Be11FCBA7A88c01b8f37c4A501",
-    "ipfsHash": "Qm6cm4h06f637",
-    "price": "0.01",
-    "isActive": true,
-    "category": "General",
-    "description": "Historical on-chain model"
-  },
-  {
     "id": "2",
-    "name": "Model 2",
+    "name": "opus",
     "owner": "0xd26Dfba2665B09Be11FCBA7A88c01b8f37c4A501",
-    "ipfsHash": "Qmkhi0vmdb4si",
-    "price": "0.01",
+    "ipfsHash": "{\"name\":\"opus\",\"description\":\" 1.o\",\"category\":\"Multimodal\"}",
+    "price": "0",
     "isActive": true,
-    "category": "General",
-    "description": "Historical on-chain model"
+    "category": "Multimodal",
+    "description": " 1.o",
+    "rating": 5,
+    "usageCount": 0
   },
   {
     "id": "3",
-    "name": "Model 3",
+    "name": "opus 2.o",
     "owner": "0xd26Dfba2665B09Be11FCBA7A88c01b8f37c4A501",
-    "ipfsHash": "Qm1180peb547m",
-    "price": "0.01",
+    "ipfsHash": "{\"name\":\"opus 2.o\",\"description\":\"2.o\",\"category\":\"Code\"}",
+    "price": "0",
     "isActive": true,
     "category": "General",
-    "description": "New model published on-chain"
+    "description": "2.o"
   }
 ]

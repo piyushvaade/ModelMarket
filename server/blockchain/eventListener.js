@@ -14,9 +14,9 @@ if (!fs.existsSync(path.dirname(STATE_FILE))) fs.mkdirSync(path.dirname(STATE_FI
 
 const CONTRACT_ADDRESS = process.env.CONTRACT_ADDRESS;
 const ABI = [
-  "event ModelPublished(uint256 indexed modelId, address indexed owner, string ipfsHash, uint256 price)",
-  "event InferenceRequested(uint256 indexed requestId, uint256 indexed modelId, address indexed user, uint256 amount, string input)",
-  "event InferenceSettled(uint256 indexed requestId, address indexed developer, uint256 amount)"
+  "event ModelRegistered(uint256 modelId, string cid, address owner)",
+  "event InferenceRequested(uint256 requestId, uint256 modelId, address user, uint256 amount, string input)",
+  "event InferenceSettled(uint256 requestId, address developer, uint256 amount)"
 ];
 
 const iface = new ethers.Interface(ABI);
@@ -49,17 +49,39 @@ async function handleEvent(log) {
 
         console.log(`[Sync] Processing ${event.name}...`);
 
-        if (event.name === 'ModelPublished') {
-            const [modelId, owner, ipfsHash, price] = event.args;
+        if (event.name === 'ModelRegistered' || event.name === 'ModelPublished') {
+            // Support both old and new events during the transition
+            let modelId, owner, cid, price;
+            if (event.name === 'ModelRegistered') {
+                [modelId, cid, owner] = event.args;
+                price = "0"; // Price is no longer in the event, fetch later if needed or default
+            } else {
+                [modelId, owner, cid, price] = event.args;
+                price = ethers.formatEther(price);
+            }
+
+            // In a real IPFS scenario, we would fetch(https://ipfs.io/ipfs/${cid})
+            // For MVP, we parse the CID string if it contains mock JSON, or use fallbacks
+            let name = `Model ${modelId}`;
+            let description = 'On-chain model architecture';
+            
+            if (cid.startsWith('{')) {
+                try {
+                    const metadata = JSON.parse(cid);
+                    name = metadata.name || name;
+                    description = metadata.description || description;
+                } catch (e) { console.error("Failed to parse mock IPFS metadata"); }
+            }
+
             modelController.addModel({
                 id: modelId.toString(),
-                name: `Model ${modelId}`,
+                name: name,
                 owner: owner,
-                ipfsHash: ipfsHash,
-                price: ethers.formatEther(price),
+                ipfsHash: cid,
+                price: price || "0",
                 isActive: true,
                 category: 'General',
-                description: 'On-chain model architecture'
+                description: description
             });
         } else if (event.name === 'InferenceSettled') {
             const [requestId, developer, amount] = event.args;
@@ -88,7 +110,16 @@ async function startSync() {
         
         console.log(`[Sync] Resuming from block ${lastBlock}. Current height: ${currentBlock}`);
 
-        const filter = { address: CONTRACT_ADDRESS };
+        const filter = { 
+            address: CONTRACT_ADDRESS,
+            topics: [
+                [
+                    iface.getEvent("ModelRegistered").topicHash,
+                    iface.getEvent("InferenceRequested").topicHash,
+                    iface.getEvent("InferenceSettled").topicHash
+                ]
+            ]
+        };
 
         // 1. Historical Sync
         if (lastBlock < currentBlock) {
