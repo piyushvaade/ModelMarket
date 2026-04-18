@@ -8,6 +8,7 @@ import { MyActivity } from "./pages/MyActivity";
 import { MyModels } from "./pages/MyModels";
 import { Earnings } from "./pages/Earnings";
 import { PublishModel } from "./pages/PublishModel";
+import { Playground } from "./pages/Playground";
 
 export const router = createBrowserRouter([
   {
@@ -15,6 +16,7 @@ export const router = createBrowserRouter([
     Component: Layout,
     children: [
       { index: true, Component: Explore },
+      { path: "playground", Component: Playground },
       { path: "model/:id", Component: ModelDetail },
       { path: "inference/:id", Component: Inference },
       { path: "results/:id", Component: Results },

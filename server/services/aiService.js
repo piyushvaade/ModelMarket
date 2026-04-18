@@ -1,6 +1,6 @@
 const axios = require('axios');
 
-exports.runInference = async (requestId, modelId, input) => {
+exports.runInference = async (requestId, modelId, input, isTrial = false) => {
   try {
     const FASTAPI_URL = process.env.FASTAPI_URL || 'http://localhost:8001';
     const FASTAPI_API_KEY = process.env.FASTAPI_API_KEY || 'backend-secret-key-123';
@@ -10,12 +10,13 @@ exports.runInference = async (requestId, modelId, input) => {
         modelId,
         requestId: requestId || `simulation_${Date.now()}`,
         input,
-        inputHash: "local-hash-" + Date.now()
+        inputHash: "local-hash-" + Date.now(),
+        isTrial
       }, { 
         headers: {
           'X-API-KEY': FASTAPI_API_KEY
         },
-        timeout: 5000 
+        timeout: 30000 
       });
       
       return response.data;

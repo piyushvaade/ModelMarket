@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useWallet } from "../contexts/WalletContext";
 import { motion } from "motion/react";
-import { Clock, CheckCircle2, XCircle, ArrowUpRight, Filter } from "lucide-react";
+import { Clock, CheckCircle2, XCircle, ArrowUpRight, Filter, AlertTriangle } from "lucide-react";
 import { Card } from "../components/ui/Card";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
@@ -63,18 +63,18 @@ export function MyActivity() {
 
   useEffect(() => {
     async function loadActivity() {
-      if (!address) return;
+      const activeAddress = address || '0x123abc';
       try {
-        const data = await import("../lib/api").then(api => api.fetchEarnings(address));
-        // Transform transaction data to activity format
-        const logs = data.transactions?.map((tx: any, idx: number) => ({
-          id: idx.toString(),
-          modelName: tx.modelName || "Inference Execution",
-          modelId: tx.modelId || "1",
-          timestamp: new Date(tx.timestamp).toLocaleTimeString(),
-          status: "completed",
-          cost: parseFloat(tx.amount),
+        const data = await import("../lib/api").then(api => api.fetchUserHistory(activeAddress));
+        const logs = data.map((tx: any) => ({
+          id: tx.requestId,
+          modelName: `Model ${tx.modelId}`,
+          modelId: tx.modelId,
+          timestamp: new Date(tx.createdAt).toLocaleTimeString(),
+          status: tx.status,
+          cost: 0.05, // Mocked cost for display since we didn't track it in memory
           executionTime: "1.2s",
+          isFlagged: tx.isFlagged
         })) || [];
         setActivities(logs);
       } catch (error) {
@@ -83,8 +83,14 @@ export function MyActivity() {
         setLoading(false);
       }
     }
-    if (isConnected) loadActivity();
+    loadActivity();
   }, [isConnected, address]);
+
+  const handleClaimRefund = async (requestId: string) => {
+    alert(`Refund Claimed for request ${requestId}! In a full implementation, this would trigger a MetaMask transaction to contract.claimRefund(${requestId}).`);
+    // Optimistic UI update
+    setActivities(activities.map(a => a.id === requestId ? { ...a, status: 'refunded' } : a));
+  };
 
   const totalSpent = activities.reduce((sum, item) => sum + item.cost, 0);
   const completedCount = activities.length;
@@ -150,10 +156,13 @@ export function MyActivity() {
                 <div className="flex items-center gap-5 flex-1">
                   <div className={cn(
                     "rounded-2xl p-3 shadow-sm transition-transform group-hover:scale-110",
-                    activity.status === "completed" ? "bg-success/10" : "bg-destructive/10"
+                    activity.status === "completed" ? "bg-success/10" : 
+                    activity.status === "refunded" ? "bg-blue-500/10" : "bg-destructive/10"
                   )}>
                     {activity.status === "completed" ? (
                       <CheckCircle2 className="h-6 w-6 text-success" />
+                    ) : activity.status === "refunded" ? (
+                      <CheckCircle2 className="h-6 w-6 text-blue-500" />
                     ) : (
                       <XCircle className="h-6 w-6 text-destructive" />
                     )}
@@ -183,16 +192,26 @@ export function MyActivity() {
                 </div>
 
                 <div className="flex items-center gap-8 mt-4 md:mt-0 border-t md:border-t-0 pt-4 md:pt-0">
-                  <div className="text-right">
-                    <div className="text-lg font-black text-foreground">
-                      {activity.cost > 0 ? formatCurrency(activity.cost) : "FREE"}
+                  <div className="text-right flex items-center gap-4">
+                    {activity.isFlagged && activity.status !== 'refunded' && (
+                      <Button size="sm" variant="destructive" className="h-8 text-xs" onClick={() => handleClaimRefund(activity.id)}>
+                        <AlertTriangle className="h-3 w-3 mr-1" /> Claim Refund
+                      </Button>
+                    )}
+                    <div>
+                      <div className="text-lg font-black text-foreground">
+                        {activity.cost > 0 ? formatCurrency(activity.cost) : "FREE"}
+                      </div>
+                      <Badge
+                        variant={activity.status === "completed" ? "success" : activity.status === "refunded" ? "default" : "error"}
+                        className={cn(
+                          "rounded-full px-3 font-black text-[10px] uppercase border-none mt-1",
+                          activity.status === "refunded" ? "bg-blue-500 text-white" : ""
+                        )}
+                      >
+                        {activity.status}
+                      </Badge>
                     </div>
-                    <Badge
-                      variant={activity.status === "completed" ? "success" : "error"}
-                      className="rounded-full px-3 font-black text-[10px] uppercase border-none mt-1"
-                    >
-                      {activity.status}
-                    </Badge>
                   </div>
                 </div>
               </motion.div>

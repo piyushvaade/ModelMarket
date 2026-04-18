@@ -5,7 +5,8 @@ const ABI = [
   "event InferenceRequested(uint256 requestId, uint256 modelId, address user, uint256 amount, string input)",
   "event InferenceSettled(uint256 requestId, address developer, uint256 amount)",
   "function settleInference(uint256 _requestId, bytes memory _signature) public",
-  "function models(uint256 modelId) external view returns (uint256 id, address owner, string ipfsHash, uint256 price, bool isActive)"
+  "function flagModel(uint256 _modelId) public",
+  "function models(uint256 modelId) external view returns (uint256 id, address owner, string ipfsHash, uint256 price, bool isActive, bool isFlagged)"
 ];
 
 const provider = new ethers.JsonRpcProvider(process.env.RPC_URL);

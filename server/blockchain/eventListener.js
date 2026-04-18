@@ -52,7 +52,7 @@ async function handleEvent(log) {
         if (event.name === 'ModelPublished') {
             const [modelId, owner, ipfsHash, price] = event.args;
             modelController.addModel({
-                id: modelId.toString(),
+                id: 'onchain-' + modelId.toString(),
                 name: `Model ${modelId}`,
                 owner: owner,
                 ipfsHash: ipfsHash,

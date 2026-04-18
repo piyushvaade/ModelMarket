@@ -122,4 +122,5 @@ export const CATEGORIES = [
   "Audio",
   "Code",
   "Image",
+  "General",
 ];

@@ -3,6 +3,7 @@ const aiService = require('../services/aiService');
 
 // In-memory store for demo
 const requests = new Map();
+const trials = new Map(); // Track trials: IP -> { modelId: count }
 
 exports.submitInference = async (req, res) => {
   try {
@@ -44,12 +45,74 @@ exports.getInferenceStatus = async (req, res) => {
   res.json(request);
 };
 
-exports.processInference = async (requestId, modelId, input) => {
+exports.getUserHistory = async (req, res) => {
+  try {
+    const { wallet } = req.params;
+    const history = Array.from(requests.values())
+      .filter(r => r.userWallet.toLowerCase() === wallet.toLowerCase() && !r.isTrial)
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+      
+    // Inject flagged status for refunds
+    const { flaggedModels } = require('./modelController');
+    const result = history.map(r => ({
+      ...r,
+      isFlagged: flaggedModels ? flaggedModels.has(r.modelId.toString()) : false
+    }));
+    
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.submitTrial = async (req, res) => {
+  try {
+    const { modelId, input } = req.body;
+    const ip = req.ip || 'anonymous';
+    
+    // Check trial limits
+    if (!trials.has(ip)) trials.set(ip, {});
+    const userTrials = trials.get(ip);
+    if (!userTrials[modelId]) userTrials[modelId] = 0;
+    
+    if (userTrials[modelId] >= 3) {
+      return res.status(403).json({ error: 'Trial limit exceeded for this model. Please upgrade to full access.' });
+    }
+    
+    userTrials[modelId]++;
+    
+    const requestId = `trial_${Date.now()}`;
+    requests.set(requestId, {
+      requestId,
+      modelId,
+      userWallet: 'TRIAL_USER',
+      input,
+      status: 'pending',
+      isTrial: true,
+      createdAt: new Date()
+    });
+
+    // Start background processing with trial flag
+    this.processInference(requestId, modelId, input, true);
+
+    res.status(202).json({
+      requestId,
+      status: 'pending',
+      trialsRemaining: 3 - userTrials[modelId],
+      estimatedLatencyMs: 2000,
+      pollUrl: `/api/inference/${requestId}`
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.processInference = async (requestId, modelId, input, isTrial = false) => {
   try {
     const request = requests.get(requestId);
     request.status = 'processing';
 
-    const aiResponse = await aiService.runInference(requestId, modelId, input);
+    const aiResponse = await aiService.runInference(requestId, modelId, input, isTrial);
     
     request.status = 'completed';
     request.output = aiResponse.output;

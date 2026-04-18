@@ -3,13 +3,13 @@ import { useParams, useNavigate } from "react-router";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
-import { Star, User, Shield, Zap, Clock, ArrowLeft, Play, Info } from "lucide-react";
+import { Star, User, Shield, Zap, Clock, ArrowLeft, Play, Info, AlertTriangle, Wand2 } from "lucide-react";
 import { formatCurrency, formatAddress, cn } from "../lib/utils";
 import { useWallet } from "../contexts/WalletContext";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
 
-import { fetchModelById } from "../lib/api";
+import { fetchModelById, submitTrial, rateModel, fetchInferenceStatus } from "../lib/api";
 
 export function ModelDetail() {
   const { id } = useParams();
@@ -18,6 +18,13 @@ export function ModelDetail() {
   const [showConnectPrompt, setShowConnectPrompt] = useState(false);
   const [model, setModel] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+
+  const [userInput, setUserInput] = useState("");
+  const [trialStatus, setTrialStatus] = useState<'idle'|'loading'|'success'|'error'|'exhausted'>('idle');
+  const [trialOutput, setTrialOutput] = useState("");
+  const [trialCount, setTrialCount] = useState<number | null>(null);
+  const [userRating, setUserRating] = useState(0);
+  const [ratingSubmitted, setRatingSubmitted] = useState(false);
 
   useEffect(() => {
     async function loadModel() {
@@ -53,8 +60,6 @@ export function ModelDetail() {
     );
   }
 
-  const [userInput, setUserInput] = useState("");
-
   const handleRunModel = () => {
     if (!isConnected) {
       setShowConnectPrompt(true);
@@ -76,6 +81,57 @@ export function ModelDetail() {
     });
     
     navigate(`/inference/${model.id}`, { state: { input: userInput } });
+  };
+
+  const handleFreeTrial = async () => {
+    if (!userInput.trim()) {
+      toast.error("Input Required", { description: "Please enter a prompt." });
+      return;
+    }
+    setTrialStatus('loading');
+    setTrialOutput("");
+    try {
+      const result = await submitTrial({ modelId: model.id, input: userInput });
+      setTrialCount(result.trialsRemaining);
+      
+      // Poll for result
+      const poll = setInterval(async () => {
+        try {
+          const status = await fetchInferenceStatus(result.requestId);
+          if (status.status === 'completed') {
+            clearInterval(poll);
+            setTrialOutput(status.output);
+            setTrialStatus('success');
+            toast.success("Trial inference completed!");
+          } else if (status.status === 'failed') {
+            clearInterval(poll);
+            setTrialStatus('error');
+            toast.error("Trial failed");
+          }
+        } catch(e) {
+          clearInterval(poll);
+          setTrialStatus('error');
+        }
+      }, 1500);
+    } catch (err: any) {
+      if (err.message.includes("limit")) {
+        setTrialStatus('exhausted');
+      } else {
+        setTrialStatus('error');
+      }
+      toast.error(err.message || "Trial failed");
+    }
+  };
+
+  const handleRate = async (stars: number) => {
+    setUserRating(stars);
+    try {
+      await rateModel(model.id, stars);
+      setRatingSubmitted(true);
+      toast.success("Thank you for your rating!");
+    } catch (err: any) {
+      toast.error("Failed to submit rating");
+    }
   };
 
   const gradients = [
@@ -118,9 +174,14 @@ export function ModelDetail() {
           >
             <div className="absolute inset-0 bg-black/10" />
             <div className="absolute bottom-8 left-8 right-8">
-              <Badge className="mb-4 bg-white/20 backdrop-blur-md text-white border-none font-bold px-4 py-1">
+              <Badge className="mb-4 bg-white/20 backdrop-blur-md text-white border-none font-bold px-4 py-1 mr-2">
                 {model.category.toUpperCase()}
               </Badge>
+              {model.isFlagged && (
+                <Badge variant="destructive" className="mb-4 bg-red-500 text-white border-none font-bold px-4 py-1">
+                  <AlertTriangle className="h-3 w-3 mr-1 inline" /> FLAGGED
+                </Badge>
+              )}
               <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight drop-shadow-lg">
                 {model.name}
               </h1>
@@ -234,7 +295,19 @@ export function ModelDetail() {
                 </div>
 
                 <div className="mb-6 space-y-2">
-                  <label className="text-[10px] font-black uppercase tracking-widest opacity-80">Your Prompt / Input</label>
+                  <div className="flex justify-between items-center">
+                    <label className="text-[10px] font-black uppercase tracking-widest opacity-80">Your Prompt / Input</label>
+                    <button 
+                      onClick={() => setUserInput(
+                        model.id === "1" ? "The model performed exceptionally well in the benchmarks." :
+                        model.id === "2" ? "DeFi (Decentralized Finance) is a revolutionary shift in the financial world..." :
+                        "Bonjour, comment allez-vous aujourd'hui?"
+                      )}
+                      className="text-[9px] font-black uppercase tracking-widest text-white/80 hover:text-white flex items-center gap-1 transition-colors"
+                    >
+                      <Wand2 className="h-2.5 w-2.5" /> Sample
+                    </button>
+                  </div>
                   <textarea
                     className="w-full bg-white/10 border border-white/20 rounded-xl p-3 text-white placeholder:text-white/40 focus:outline-none focus:ring-2 focus:ring-white/30 min-h-[100px]"
                     placeholder="Enter instructions for the AI..."
@@ -252,15 +325,47 @@ export function ModelDetail() {
                   </div>
                 )}
 
-                <Button 
-                  size="lg" 
-                  variant="secondary" 
-                  className="w-full rounded-full h-14 font-black text-lg shadow-xl shadow-black/10 hover:scale-[1.02] active:scale-[0.98] transition-all button-tactile"
-                  onClick={handleRunModel}
-                >
-                  <Play className="h-5 w-5 mr-2 fill-current" />
-                  Deploy Model
-                </Button>
+                {model.isFlagged ? (
+                  <div className="mt-4 text-center p-4 bg-red-500/20 rounded-xl border border-red-500/50 backdrop-blur-sm">
+                    <AlertTriangle className="h-8 w-8 text-red-400 mx-auto mb-2" />
+                    <p className="text-sm font-bold text-white mb-2">Model Suspended</p>
+                    <p className="text-xs text-white/80">This model has been flagged for poor quality. New deployments are disabled.</p>
+                  </div>
+                ) : (
+                  <>
+                    <Button 
+                      size="lg" 
+                      variant="secondary" 
+                      className="w-full rounded-full h-14 font-black text-lg shadow-xl shadow-black/10 hover:scale-[1.02] active:scale-[0.98] transition-all button-tactile"
+                      onClick={handleRunModel}
+                    >
+                      <Play className="h-5 w-5 mr-2 fill-current" />
+                      Deploy Model
+                    </Button>
+
+                    {trialStatus !== 'exhausted' ? (
+                      <Button 
+                        size="lg" 
+                        variant="outline" 
+                        className="w-full rounded-full h-14 font-black text-lg mt-3 border-white/20 hover:bg-white/10"
+                        onClick={handleFreeTrial}
+                        disabled={trialStatus === 'loading'}
+                      >
+                        {trialStatus === 'loading' ? 'Running Trial...' : 'Try for Free'}
+                      </Button>
+                    ) : (
+                      <div className="mt-4 text-center p-3 bg-red-500/20 rounded-xl border border-red-500/30">
+                        <p className="text-sm font-bold text-white mb-2">Trial limit reached</p>
+                        <p className="text-xs text-white/70 mb-3">Upgrade to Full Access (MetaMask) to continue.</p>
+                      </div>
+                    )}
+                    
+                    {trialCount !== null && trialCount > 0 && trialStatus !== 'exhausted' && (
+                      <p className="text-center text-xs opacity-70 mt-3">{trialCount} free trials remaining</p>
+                    )}
+                  </>
+                )}
+
               </div>
             </Card>
           </motion.div>
@@ -291,6 +396,41 @@ export function ModelDetail() {
               </div>
             </Card>
           </motion.div>
+
+          {/* Trial Output & Rating section */}
+          {trialStatus === 'success' && (
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
+              <Card className="p-6 premium-shadow border-none bg-card/60 backdrop-blur-sm">
+                <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
+                  Trial Output <Badge variant="secondary" className="bg-blue-500/10 text-blue-500 text-[10px] border-none font-black tracking-widest uppercase">FREE TRIAL</Badge>
+                </h3>
+                <div className="bg-background/80 p-4 rounded-xl font-mono text-sm border border-border/60 mb-6 whitespace-pre-wrap">
+                  {trialOutput}
+                </div>
+                
+                {!ratingSubmitted ? (
+                  <div className="text-center">
+                    <p className="text-sm font-bold mb-3">Rate this model</p>
+                    <div className="flex items-center justify-center gap-2">
+                      {[1, 2, 3, 4, 5].map((star) => (
+                        <Star
+                          key={star}
+                          className={cn("h-8 w-8 cursor-pointer transition-colors", userRating >= star ? "text-amber-500 fill-amber-500" : "text-muted-foreground hover:text-amber-500/50")}
+                          onClick={() => handleRate(star)}
+                          onMouseEnter={() => setUserRating(star)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="text-center text-success font-bold text-sm bg-success/10 p-3 rounded-lg">
+                    Rating submitted successfully!
+                  </div>
+                )}
+              </Card>
+            </motion.div>
+          )}
+
         </div>
       </div>
     </div>

@@ -5,6 +5,7 @@ class InferenceRequest(BaseModel):
     requestId: str
     input: str
     inputHash: str
+    isTrial: bool = False
 
 class InferenceResponse(BaseModel):
     output: str

@@ -29,6 +29,7 @@ contract ModelMarket {
         string ipfsHash;
         uint256 price;
         bool isActive;
+        bool isFlagged;
     }
 
     struct InferenceRequest {
@@ -45,6 +46,7 @@ contract ModelMarket {
     
     mapping(uint256 => Model) public models;
     mapping(uint256 => InferenceRequest) public requests;
+    mapping(address => mapping(uint256 => uint256)) public trialCounts;
 
     // ============================================
     // Events
@@ -67,6 +69,21 @@ contract ModelMarket {
     event InferenceSettled(
         uint256 requestId,
         address developer,
+        uint256 amount
+    );
+
+    event TrialRequested(
+        uint256 indexed modelId,
+        address indexed user
+    );
+
+    event ModelFlagged(
+        uint256 indexed modelId
+    );
+
+    event RefundClaimed(
+        uint256 indexed requestId,
+        address indexed user,
         uint256 amount
     );
 
@@ -97,7 +114,8 @@ contract ModelMarket {
             owner: msg.sender,
             ipfsHash: _ipfsHash,
             price: _price,
-            isActive: true
+            isActive: true,
+            isFlagged: false
         });
 
         emit ModelPublished(modelCount, msg.sender, _ipfsHash, _price);
@@ -112,6 +130,7 @@ contract ModelMarket {
         
         Model storage model = models[_modelId];
         require(model.isActive, "Model is not active");
+        require(!model.isFlagged, "Model is flagged for low quality");
         require(msg.value == model.price, "Incorrect payment amount");
 
         requestCount++;
@@ -125,6 +144,19 @@ contract ModelMarket {
         });
 
         emit InferenceRequested(requestCount, _modelId, msg.sender, msg.value);
+    }
+
+    /**
+     * @notice Requests a free trial inference for a model.
+     * @param _modelId The unique identifier of the target model.
+     */
+    function requestTrial(uint256 _modelId) public {
+        require(_modelId > 0 && _modelId <= modelCount, "Model does not exist");
+        require(trialCounts[msg.sender][_modelId] < 3, "Trial limit exceeded for this model");
+        
+        trialCounts[msg.sender][_modelId]++;
+        
+        emit TrialRequested(_modelId, msg.sender);
     }
 
     /**
@@ -159,6 +191,40 @@ contract ModelMarket {
         payable(owner).transfer(developerAmount);
 
         emit InferenceSettled(_requestId, owner, developerAmount);
+    }
+
+    /**
+     * @notice Flags a model for poor quality (only callable by admin/backend).
+     * @param _modelId The unique identifier of the model to flag.
+     */
+    function flagModel(uint256 _modelId) public {
+        require(msg.sender == admin, "Only admin can flag models");
+        require(_modelId > 0 && _modelId <= modelCount, "Model does not exist");
+        
+        models[_modelId].isFlagged = true;
+        
+        emit ModelFlagged(_modelId);
+    }
+
+    /**
+     * @notice Claims a refund for an incomplete inference request on a flagged model.
+     * @param _requestId The ID of the unsettled request.
+     */
+    function claimRefund(uint256 _requestId) public {
+        require(_requestId > 0 && _requestId <= requestCount, "Invalid request ID");
+        
+        InferenceRequest storage req = requests[_requestId];
+        require(req.user == msg.sender, "Not your request");
+        require(!req.isCompleted, "Request already completed/settled");
+        
+        Model storage model = models[req.modelId];
+        require(model.isFlagged, "Model is not flagged");
+
+        req.isCompleted = true; // Mark as resolved so it can't be double-refunded
+
+        payable(msg.sender).transfer(req.amountPaid);
+
+        emit RefundClaimed(_requestId, msg.sender, req.amountPaid);
     }
 
     // ============================================

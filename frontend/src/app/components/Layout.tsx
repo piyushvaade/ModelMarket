@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from "motion/react";
 import { Outlet, Link, useLocation } from "react-router";
-import { Compass, Activity, Package, DollarSign, Plus, Wallet, Bell, Settings } from "lucide-react";
+import { Compass, Activity, Package, DollarSign, Plus, Wallet, Bell, Settings, LayoutDashboard } from "lucide-react";
 import { useWallet } from "../contexts/WalletContext";
 import { Button } from "./ui/Button";
 import { WalletDialog } from "./WalletDialog";
@@ -9,6 +9,7 @@ import { cn } from "../lib/utils";
 
 const NAV_ITEMS = [
   { path: "/", label: "Explore", icon: Compass },
+  { path: "/playground", label: "Playground", icon: LayoutDashboard },
   { path: "/activity", label: "My Activity", icon: Activity },
   { path: "/my-models", label: "My Models", icon: Package },
   { path: "/earnings", label: "Earnings", icon: DollarSign },

@@ -1,6 +1,6 @@
 import { motion } from "motion/react";
 import { Link } from "react-router";
-import { Star, ArrowUpRight, Sparkles } from "lucide-react";
+import { Star, ArrowUpRight, Sparkles, AlertTriangle } from "lucide-react";
 import { Badge } from "./ui/Badge";
 import { Skeleton } from "./ui/Skeleton";
 import { formatCurrency } from "../lib/utils";
@@ -18,6 +18,7 @@ interface Model {
   usageCount: number;
   featured: boolean;
   tags: string[];
+  isFlagged?: boolean;
 }
 
 interface ModelCardProps {
@@ -77,7 +78,14 @@ export function ModelCard({ model, loading }: ModelCardProps) {
               </div>
             </div>
 
-            {model.featured && (
+            {model.isFlagged ? (
+              <div className="absolute top-4 left-4">
+                <Badge className="bg-red-500 text-white border-none shadow-lg shadow-red-500/20 font-black px-3 py-1 flex items-center gap-1">
+                  <AlertTriangle className="h-3 w-3" />
+                  FLAGGED
+                </Badge>
+              </div>
+            ) : model.featured && (
               <div className="absolute top-4 left-4">
                 <Badge className="bg-amber-400 text-amber-950 border-none shadow-lg shadow-amber-400/20 font-black px-3 py-1 flex items-center gap-1">
                   <Sparkles className="h-3 w-3" />

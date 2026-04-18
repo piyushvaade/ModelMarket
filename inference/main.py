@@ -98,6 +98,11 @@ async def infer(request_data: InferenceRequest, request: Request, x_api_key: str
                 content={"error": result}
             )
 
+        # Apply trial mode formatting (No watermark per user request, limited by usage count instead)
+        # if request_data.isTrial:
+        #     pass
+
+
         # 5. Generate integrity fields (Proof of Execution)
         logger.debug(f"[{req_id}] Generating hash and signature...")
         output_hash = generate_output_hash(result)
