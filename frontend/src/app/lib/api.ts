@@ -1,4 +1,4 @@
-const BASE_URL = 'http://localhost:3001/api';
+const BASE_URL = '/api';
 
 export async function fetchModels() {
   const response = await fetch(`${BASE_URL}/models`);

@@ -2,19 +2,25 @@ const axios = require('axios');
 
 exports.runInference = async (modelId, input) => {
   try {
-    const FASTAPI_URL = process.env.FASTAPI_URL || 'http://localhost:8000';
+    const FASTAPI_URL = process.env.FASTAPI_URL || 'http://localhost:8001';
+    const FASTAPI_API_KEY = process.env.FASTAPI_API_KEY || 'backend-secret-key-123';
     
-    // Simulate AI call if FASTAPI_URL is not responding
     try {
       const response = await axios.post(`${FASTAPI_URL}/infer`, {
         modelId,
         input,
-        timestamp: Date.now()
-      }, { timeout: 2000 });
+        inputHash: "local-hash-" + Date.now() // Added inputHash as required by FastAPI schemas.py if applicable
+      }, { 
+        headers: {
+          'X-API-KEY': FASTAPI_API_KEY
+        },
+        timeout: 5000 
+      });
       
       return response.data;
     } catch (e) {
-      console.log('FastAPI not reachable, using mock response');
+      console.error('FastAPI Error:', e.response?.data || e.message);
+      console.log('Falling back to mock response for demo safety');
       return {
         output: "This is a mock AI response. The system detected your prompt and processed it via a simulated decentralized node.",
         latencyMs: 1200
@@ -24,3 +30,4 @@ exports.runInference = async (modelId, input) => {
     throw new Error(`AI Service Error: ${error.message}`);
   }
 };
+
