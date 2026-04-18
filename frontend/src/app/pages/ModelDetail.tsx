@@ -1,0 +1,277 @@
+import { motion } from "motion/react";
+import { useParams, useNavigate } from "react-router";
+import { Card } from "../components/ui/Card";
+import { Button } from "../components/ui/Button";
+import { Badge } from "../components/ui/Badge";
+import { Star, User, Shield, Zap, Clock, ArrowLeft, Play, Info } from "lucide-react";
+import { formatCurrency, formatAddress, cn } from "../lib/utils";
+import { useWallet } from "../contexts/WalletContext";
+import { useState, useEffect } from "react";
+import { toast } from "sonner";
+
+import { fetchModelById } from "../lib/api";
+
+export function ModelDetail() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { isConnected } = useWallet();
+  const [showConnectPrompt, setShowConnectPrompt] = useState(false);
+  const [model, setModel] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    async function loadModel() {
+      if (!id) return;
+      try {
+        const data = await fetchModelById(id);
+        setModel(data);
+      } catch (error) {
+        console.error("Failed to load model:", error);
+      } finally {
+        setLoading(false);
+      }
+    }
+    loadModel();
+  }, [id]);
+
+  if (loading) return <div className="p-20 text-center">Loading model architecture...</div>;
+
+  if (!model) {
+    return (
+      <div className="max-w-2xl mx-auto py-20">
+        <Card className="text-center p-12 premium-shadow">
+          <div className="bg-accent rounded-full w-20 h-20 flex items-center justify-center mx-auto mb-6">
+            <Info className="h-10 w-10 text-muted-foreground" />
+          </div>
+          <h2 className="text-2xl font-bold mb-4">Model not found</h2>
+          <Button onClick={() => navigate("/")} className="rounded-full px-8 button-tactile">
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Marketplace
+          </Button>
+        </Card>
+      </div>
+    );
+  }
+
+  const handleRunModel = () => {
+    if (!isConnected) {
+      setShowConnectPrompt(true);
+      toast.error("Authentication Required", {
+        description: "Please connect your secure wallet to deploy this architecture.",
+      });
+      return;
+    }
+    toast.success("Deployment sequence started", {
+      description: `Initializing ${model.name} on decentralized nodes...`,
+    });
+    navigate(`/inference/${model.id}`);
+  };
+
+  const gradients = [
+    "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
+    "linear-gradient(135deg, #f093fb 0%, #f5576c 100%)",
+    "linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)",
+    "linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)",
+    "linear-gradient(135deg, #fa709a 0%, #fee140 100%)",
+    "linear-gradient(135deg, #30cfd0 0%, #330867 100%)",
+  ];
+
+  const gradientIndex = parseInt(model.id) % gradients.length;
+  const gradient = gradients[gradientIndex];
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-8">
+      {/* Back Button */}
+      <motion.div
+        initial={{ opacity: 0, x: -10 }}
+        animate={{ opacity: 1, x: 0 }}
+      >
+        <button 
+          onClick={() => navigate(-1)}
+          className="flex items-center gap-2 text-sm font-bold text-muted-foreground hover:text-primary transition-colors group button-tactile"
+        >
+          <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
+          Back to Marketplace
+        </button>
+      </motion.div>
+
+      {/* Hero Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        {/* Left Column: Visual & Header */}
+        <div className="lg:col-span-8 space-y-8">
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            className="relative h-64 md:h-80 w-full rounded-3xl overflow-hidden shadow-2xl"
+            style={{ background: gradient }}
+          >
+            <div className="absolute inset-0 bg-black/10" />
+            <div className="absolute bottom-8 left-8 right-8">
+              <Badge className="mb-4 bg-white/20 backdrop-blur-md text-white border-none font-bold px-4 py-1">
+                {model.category.toUpperCase()}
+              </Badge>
+              <h1 className="text-4xl md:text-5xl font-black text-white tracking-tight drop-shadow-lg">
+                {model.name}
+              </h1>
+            </div>
+          </motion.div>
+
+          {/* Description & Metadata */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.1 }}
+          >
+            <Card className="p-8 premium-shadow border-none bg-card/60 backdrop-blur-sm">
+              <div className="flex flex-wrap items-center gap-6 mb-8 border-b border-border/60 pb-6">
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <User className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Architect</div>
+                    <div className="font-bold">{model.author}</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-amber-400/10 flex items-center justify-center">
+                    <Star className="h-5 w-5 text-amber-500 fill-amber-500" />
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Rating</div>
+                    <div className="font-bold">{model.rating} / 5.0</div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Zap className="h-5 w-5 text-primary" />
+                  </div>
+                  <div>
+                    <div className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">Deployments</div>
+                    <div className="font-bold">{model.usageCount.toLocaleString()} calls</div>
+                  </div>
+                </div>
+              </div>
+
+              <h3 className="text-xl font-bold mb-4">Architecture Description</h3>
+              <p className="text-muted-foreground leading-relaxed text-lg mb-8">{model.description}</p>
+              
+              <div className="flex flex-wrap gap-2">
+                {model.tags.map((tag) => (
+                  <Badge key={tag} className="bg-accent text-accent-foreground border-none font-bold rounded-md px-3 py-1">
+                    #{tag}
+                  </Badge>
+                ))}
+              </div>
+            </Card>
+          </motion.div>
+
+          {/* Example Outputs */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+          >
+            <Card className="p-8 premium-shadow border-none bg-card/60 backdrop-blur-sm">
+              <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
+                Performance Examples
+                <Badge variant="success" className="bg-success/10 text-success border-none text-[10px] font-black tracking-widest uppercase">Verified</Badge>
+              </h3>
+              <div className="space-y-6">
+                {model.examples.map((example, idx) => (
+                  <div key={idx} className="group rounded-2xl bg-accent/30 p-6 space-y-4 border border-transparent hover:border-primary/20 transition-all">
+                    <div>
+                      <div className="text-[10px] text-primary font-black uppercase tracking-widest mb-2 flex items-center gap-2">
+                        <div className="h-1.5 w-1.5 rounded-full bg-primary" />
+                        Inference Input
+                      </div>
+                      <div className="text-foreground font-medium leading-relaxed">{example.input}</div>
+                    </div>
+                    <div className="pt-4 border-t border-border/40">
+                      <div className="text-[10px] text-success font-black uppercase tracking-widest mb-2 flex items-center gap-2">
+                        <div className="h-1.5 w-1.5 rounded-full bg-success" />
+                        Architecture Output
+                      </div>
+                      <div className="font-mono text-sm bg-background/80 rounded-xl p-4 border border-border/60 text-foreground/90 overflow-x-auto whitespace-pre-wrap">
+                        {example.output}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </motion.div>
+        </div>
+
+        {/* Right Column: Actions & Overviews */}
+        <div className="lg:col-span-4 space-y-6 sticky top-24">
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.3 }}
+          >
+            <Card className="p-8 premium-shadow border-none bg-primary text-primary-foreground relative overflow-hidden">
+              <div className="absolute top-0 right-0 -translate-y-1/2 translate-x-1/2 w-48 h-48 bg-white/10 blur-[60px] rounded-full" />
+              
+              <div className="relative z-10">
+                <div className="text-sm font-bold uppercase tracking-widest opacity-80 mb-2">Inference Cost</div>
+                <div className="flex items-baseline gap-2 mb-8">
+                  <span className="text-5xl font-black">{formatCurrency(model.pricePerUse)}</span>
+                  <span className="text-sm font-bold opacity-80 uppercase tracking-tighter">per execution</span>
+                </div>
+
+                {showConnectPrompt && (
+                  <div className="mb-6 rounded-xl bg-white/10 border border-white/20 p-4 backdrop-blur-md animate-pulse">
+                    <p className="text-sm font-bold flex items-center gap-2">
+                      <Shield className="h-4 w-4" />
+                      Connect wallet to deploy
+                    </p>
+                  </div>
+                )}
+
+                <Button 
+                  size="lg" 
+                  variant="secondary" 
+                  className="w-full rounded-full h-14 font-black text-lg shadow-xl shadow-black/10 hover:scale-[1.02] active:scale-[0.98] transition-all button-tactile"
+                  onClick={handleRunModel}
+                >
+                  <Play className="h-5 w-5 mr-2 fill-current" />
+                  Deploy Model
+                </Button>
+              </div>
+            </Card>
+          </motion.div>
+
+          <motion.div
+            initial={{ opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ delay: 0.4 }}
+          >
+            <Card className="p-8 premium-shadow border-none bg-card/60 backdrop-blur-sm">
+              <h3 className="text-lg font-bold mb-6 uppercase tracking-tight">Trust & Performance</h3>
+              <div className="space-y-6">
+                {[
+                  { label: "Verified Architect", value: formatAddress(model.authorAddress), icon: Shield, color: "text-success", bg: "bg-success/10" },
+                  { label: "Avg Latency", value: "1.2 seconds", icon: Clock, color: "text-primary", bg: "bg-primary/10" },
+                  { label: "Success Rate", value: "99.9% Online", icon: Zap, color: "text-amber-500", bg: "bg-amber-500/10" }
+                ].map((item) => (
+                  <div key={item.label} className="flex items-center gap-4">
+                    <div className={cn("rounded-2xl p-3", item.bg)}>
+                      <item.icon className={cn("h-5 w-5", item.color)} />
+                    </div>
+                    <div className="flex-1">
+                      <div className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">{item.label}</div>
+                      <div className="font-bold text-sm truncate">{item.value}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </motion.div>
+        </div>
+      </div>
+    </div>
+  );
+}
