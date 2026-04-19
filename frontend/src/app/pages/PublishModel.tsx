@@ -167,28 +167,24 @@ export function PublishModel() {
 
       toast.loading("Confirming transaction in wallet...", { id: loadingToast });
       
-      const minTip = ethers.parseUnits("30", "gwei");
-      const maxPriorityFeePerGas = (feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas > minTip)
-        ? (feeData.maxPriorityFeePerGas * 150n) / 100n 
-        : minTip;
+      const tipGwei = ethers.parseUnits("35", "gwei");
+      const maxGwei = ethers.parseUnits("70", "gwei");
 
       // 2. Register Model On-Chain with real CID
       let tx;
       if (formData.owners.length === 1 && formData.owners[0].share === 100) {
         tx = await contract.registerModel(realIpfsHash, priceInWei, subscriptionPriceInWei, {
           value: ethers.parseEther("0.01"),
-          gasLimit: 500000, 
-          maxPriorityFeePerGas: maxPriorityFeePerGas,
-          maxFeePerGas: (feeData.maxFeePerGas || ethers.parseUnits("50", "gwei")) + minTip
+          gasLimit: 600000, 
+          gasPrice: tipGwei
         });
       } else {
         const ownerAddresses = formData.owners.map(o => o.address);
         const ownerShares = formData.owners.map(o => o.share);
         tx = await contract.publishModelMultiOwner(realIpfsHash, priceInWei, subscriptionPriceInWei, ownerAddresses, ownerShares, {
           value: ethers.parseEther("0.01"),
-          gasLimit: 600000, 
-          maxPriorityFeePerGas: maxPriorityFeePerGas,
-          maxFeePerGas: (feeData.maxFeePerGas || ethers.parseUnits("50", "gwei")) + minTip
+          gasLimit: 800000, 
+          gasPrice: tipGwei
         });
       }
 

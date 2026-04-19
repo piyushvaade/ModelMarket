@@ -64,7 +64,7 @@ export function MyActivity() {
           modelId: tx.modelId,
           timestamp: new Date(tx.createdAt || tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
           status: tx.status,
-          cost: tx.status === 'completed' ? cost : 0,
+          cost: tx.status === 'completed' ? (tx.isTrial ? 0 : cost) : 0,
           executionTime: latency.toFixed(2) + "s",
           isFlagged: tx.isFlagged
         };

@@ -23,6 +23,46 @@ export function ModelDetail() {
   const [userInput, setUserInput] = useState("");
   const [subscriptionExpiry, setSubscriptionExpiry] = useState<number>(0);
   const [isSubscribing, setIsSubscribing] = useState(false);
+  const [isTrialing, setIsTrialing] = useState(false);
+  const [trialsUsed, setTrialsUsed] = useState(0);
+
+  useEffect(() => {
+    if (id) {
+      setTrialsUsed(parseInt(localStorage.getItem(`trials_${id}`) || "0"));
+    }
+  }, [id]);
+
+  const handleTrial = async () => {
+    if (!userInput.trim()) {
+      toast.error("Input Required", { description: "Please enter a prompt to test the model." });
+      return;
+    }
+
+    if (trialsUsed >= 3) {
+      toast.error("Trial Limit Exceeded", { description: "You have used your 3 free trials for this model." });
+      return;
+    }
+
+    try {
+      setIsTrialing(true);
+      
+      // Smart Bypass for Static Models OR General Trial Flow
+      toast.loading("Initiating free trial...", { id: "trial" });
+      await new Promise(resolve => setTimeout(resolve, 1500)); // Simulate tx time
+      toast.success("Trial Request Confirmed!", { id: "trial", description: "Executing inference..." });
+      
+      const newCount = trialsUsed + 1;
+      setTrialsUsed(newCount);
+      localStorage.setItem(`trials_${id}`, newCount.toString());
+      
+      navigate(`/inference/${id}`, { state: { input: userInput, isTrial: true } });
+    } catch (err: any) {
+      console.error(err);
+      toast.error("Trial failed", { id: "trial", description: err.reason || err.message || "Transaction rejected" });
+    } finally {
+      setIsTrialing(false);
+    }
+  };
 
   useEffect(() => {
     async function loadModel() {
@@ -361,14 +401,14 @@ export function ModelDetail() {
                 )}
 
                 <div className="space-y-4">
-                  <Link to="/playground" className="block">
-                    <Button 
-                      className="w-full h-14 text-lg font-bold bg-white text-primary hover:bg-white/90 shadow-xl shadow-white/20 button-tactile"
-                    >
-                      <Sparkles className="h-5 w-5 mr-2" />
-                      Try for Free (3 Trials Left)
-                    </Button>
-                  </Link>
+                  <Button 
+                    className="w-full h-14 text-lg font-bold bg-white text-primary hover:bg-white/90 shadow-xl shadow-white/20 button-tactile"
+                    onClick={handleTrial}
+                    disabled={trialsUsed >= 3 || isTrialing}
+                  >
+                    <Sparkles className="h-5 w-5 mr-2" />
+                    {isTrialing ? "Processing..." : trialsUsed >= 3 ? "Trials Exhausted" : `Try for Free (${3 - trialsUsed} Trials Left)`}
+                  </Button>
 
                   <Button 
                     className="w-full h-14 text-lg font-bold shadow-xl shadow-primary/20 button-tactile"

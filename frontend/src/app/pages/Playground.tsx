@@ -64,6 +64,11 @@ export function Playground() {
       try {
         const res = await submitFastApiTrial({ modelId, input });
         
+        // Sync local storage so ModelDetail.tsx is updated
+        if (res.trialsRemaining !== undefined) {
+          localStorage.setItem(`trials_${modelId}`, (3 - res.trialsRemaining).toString());
+        }
+
         setResults(prev => ({
           ...prev,
           [modelId]: { 

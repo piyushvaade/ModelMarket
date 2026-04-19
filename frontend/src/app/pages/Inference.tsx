@@ -51,17 +51,39 @@ export function Inference() {
         setModel(modelData);
         setSteps(prev => prev.map((s, i) => i === 0 ? { ...s, status: "processing" } : s));
 
-        const provider = new ethers.BrowserProvider(window.ethereum);
-        const network = await provider.getNetwork();
-        
-        if (network.chainId !== BigInt(80002)) {
-          await window.ethereum.request({
-            method: 'wallet_switchEthereumChain',
-            params: [{ chainId: '0x13882' }],
-          });
-        }
+        const isTrialMode = location.state?.isTrial || ["1", "2", "3"].includes(id.toString());
+        const useSubscription = location.state?.useSubscription || false;
 
-        const signer = await provider.getSigner();
+        if (isTrialMode) {
+          // --- DEMO TRIAL FLOW ---
+          const { submitTrial } = await import("../lib/api");
+          const data = await submitTrial({
+            modelId: id,
+            input: userInput,
+            userWallet: address || "anonymous"
+          } as any);
+          if (data.trialsRemaining !== undefined) {
+            localStorage.setItem(`trials_${id}`, (3 - data.trialsRemaining).toString());
+          }
+
+          setRequestId(data.requestId);
+          setSteps(prev => prev.map((s, i) => 
+            i === 0 ? { ...s, label: "Initializing Free Trial...", status: "completed" } : 
+            i === 1 ? { ...s, status: "processing" } : s
+          ));
+        } else {
+          // --- STANDARD ON-CHAIN FLOW ---
+          const provider = new ethers.BrowserProvider(window.ethereum);
+          const network = await provider.getNetwork();
+          
+          if (network.chainId !== BigInt(80002)) {
+            await window.ethereum.request({
+              method: 'wallet_switchEthereumChain',
+              params: [{ chainId: '0x13882' }],
+            });
+          }
+
+          const signer = await provider.getSigner();
         const useSubscription = location.state?.useSubscription || false;
         const contractInterface = new ethers.Interface(CONTRACT_ABI);
         const encodedData = contractInterface.encodeFunctionData(
@@ -73,18 +95,15 @@ export function Inference() {
         const priceValue = modelData.pricePerUse || modelData.price || "0";
         const priceInWei = useSubscription ? 0n : ethers.parseEther(priceValue.toString());
         
-        const minTip = ethers.parseUnits("25", "gwei");
-        const maxPriorityFeePerGas = (feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas > minTip)
-          ? (feeData.maxPriorityFeePerGas * 120n) / 100n 
-          : minTip;
+        const tipGwei = ethers.parseUnits("35", "gwei");
+        const maxGwei = ethers.parseUnits("70", "gwei");
 
         const tx = await signer.sendTransaction({
           to: CONTRACT_ADDRESS,
           data: encodedData,
           value: priceInWei,
-          gasLimit: 300000,
-          maxPriorityFeePerGas: maxPriorityFeePerGas,
-          maxFeePerGas: (feeData.maxFeePerGas || ethers.parseUnits("30", "gwei")) + minTip
+          gasLimit: 400000,
+          gasPrice: tipGwei
         });
         
         await tx.wait();
@@ -95,7 +114,7 @@ export function Inference() {
         ));
         
         setTimeout(() => setRequestId(`onchain_${Date.now()}`), 2000); 
-
+        }
       } catch (err: any) {
         console.error("Inference submission failed:", err);
         setError(err.reason || err.message || "Payment failed");

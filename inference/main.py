@@ -22,7 +22,19 @@ logging.basicConfig(
 )
 logger = logging.getLogger("InferenceService")
 
+from fastapi.middleware.cors import CORSMiddleware
+
 app = FastAPI(title="ModelMarket AI Inference Layer")
+
+# --- CORS Configuration ---
+# Allow frontend access to trial endpoints directly
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"], # In production, restrict this to your frontend URL
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # --- Configuration ---
 API_KEY_SECRET = os.getenv("API_KEY_SECRET", "default-backend-secret")
