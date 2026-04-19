@@ -14,9 +14,10 @@ if (!fs.existsSync(path.dirname(STATE_FILE))) fs.mkdirSync(path.dirname(STATE_FI
 
 const CONTRACT_ADDRESS = process.env.CONTRACT_ADDRESS;
 const ABI = [
-  "event ModelRegistered(uint256 modelId, string cid, address owner)",
+  "event ModelRegistered(uint256 modelId, address owner, string cid, uint256 price)",
   "event InferenceRequested(uint256 indexed requestId, uint256 indexed modelId, address indexed user, uint256 amount, string input)",
-  "event InferenceSettled(uint256 indexed requestId, address indexed developer, uint256 amount)"
+  "event InferenceSettled(uint256 indexed requestId, address indexed developer, uint256 amount)",
+  "event NodeRewarded(uint256 indexed requestId, address indexed node, uint256 amount)"
 ];
 
 const iface = new ethers.Interface(ABI);
@@ -50,8 +51,8 @@ async function handleEvent(log) {
         console.log(`[Sync] Processing ${event.name}...`);
 
         if (event.name === 'ModelRegistered') {
-            const [modelId, cid, owner] = event.args;
-            const formattedPrice = "0.01"; // Fallback as price is not in this version's event
+            const [modelId, owner, cid, price] = event.args;
+            const formattedPrice = ethers.formatEther(price);
 
             let name = `Model ${modelId}`;
             let description = 'On-chain model architecture';
