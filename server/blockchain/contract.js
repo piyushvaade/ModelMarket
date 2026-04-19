@@ -5,8 +5,11 @@ const ABI = [
   "event InferenceRequested(uint256 indexed requestId, uint256 indexed modelId, address indexed user, uint256 amount, string input)",
   "event InferenceSettled(uint256 indexed requestId, address indexed developer, uint256 amount)",
   "function settleInference(uint256 _requestId, bytes memory _signature) public",
-  "function registerModel(string memory _cid, uint256 _price) public payable",
-  "function models(uint256 modelId) external view returns (uint256 id, address owner, string ipfsHash, uint256 price, bool isActive)"
+  "function registerModel(string memory _cid, uint256 _price, uint256 _subscriptionPrice) public payable",
+  "function models(uint256 modelId) external view returns (uint256 id, address owner, string ipfsHash, uint256 price, uint256 subscriptionPrice, bool isActive, bool isFlagged)",
+  "function subscriptions(address user, uint256 modelId) external view returns (uint256)",
+  "event SubscriptionPurchased(uint256 indexed modelId, address indexed user, uint256 expiry, uint256 amount)",
+  "event NodeRewarded(uint256 indexed requestId, address indexed node, uint256 amount)"
 ];
 
 const provider = new ethers.JsonRpcProvider(process.env.RPC_URL);

@@ -8,6 +8,8 @@ import { formatCurrency, formatAddress, cn } from "../lib/utils";
 import { useWallet } from "../contexts/WalletContext";
 import { useState, useEffect } from "react";
 import { toast } from "sonner";
+import { ethers } from "ethers";
+import { CONTRACT_ADDRESS, CONTRACT_ABI } from "../lib/blockchain";
 
 import { fetchModelById } from "../lib/api";
 
@@ -19,6 +21,8 @@ export function ModelDetail() {
   const [model, setModel] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [userInput, setUserInput] = useState("");
+  const [subscriptionExpiry, setSubscriptionExpiry] = useState<number>(0);
+  const [isSubscribing, setIsSubscribing] = useState(false);
 
   useEffect(() => {
     async function loadModel() {
@@ -26,6 +30,17 @@ export function ModelDetail() {
       try {
         const data = await fetchModelById(id);
         setModel(data);
+        
+        // Check subscription status
+        if (window.ethereum) {
+          const provider = new ethers.BrowserProvider(window.ethereum);
+          const accounts = await provider.send("eth_accounts", []);
+          if (accounts.length > 0) {
+            const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
+            const expiry = await contract.subscriptions(accounts[0], id);
+            setSubscriptionExpiry(Number(expiry) * 1000); // convert to ms
+          }
+        }
       } catch (error) {
         console.error("Failed to load model:", error);
       } finally {
@@ -76,8 +91,41 @@ export function ModelDetail() {
       description: `Initializing ${model.name} on decentralized nodes...`,
     });
     
-    navigate(`/inference/${model.id}`, { state: { input: userInput } });
+    navigate(`/inference/${model.id}`, { state: { input: userInput, useSubscription: hasActiveSubscription } });
   };
+
+  const handleSubscribe = async () => {
+    if (!isConnected) {
+      setShowConnectPrompt(true);
+      toast.error("Authentication Required", { description: "Please connect wallet to subscribe." });
+      return;
+    }
+
+    try {
+      setIsSubscribing(true);
+      const provider = new ethers.BrowserProvider(window.ethereum);
+      const signer = await provider.getSigner();
+      const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+      
+      const subPriceWei = ethers.parseEther(model.subscriptionPrice.toString());
+      
+      toast.loading("Purchasing subscription...", { id: "sub" });
+      const tx = await contract.subscribe(model.id, { value: subPriceWei });
+      await tx.wait();
+      
+      toast.success("Subscription Active!", { id: "sub", description: "You now have 30 days of unlimited access." });
+      
+      // Update local expiry
+      setSubscriptionExpiry(Date.now() + 30 * 24 * 60 * 60 * 1000);
+    } catch (err: any) {
+      console.error(err);
+      toast.error("Subscription failed", { id: "sub", description: err.message || "Transaction rejected" });
+    } finally {
+      setIsSubscribing(false);
+    }
+  };
+
+  const hasActiveSubscription = subscriptionExpiry > Date.now();
 
   const gradients = [
     "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
@@ -244,10 +292,19 @@ export function ModelDetail() {
               
               <div className="relative z-10">
                 <div className="text-sm font-bold uppercase tracking-widest opacity-80 mb-2">Inference Cost</div>
-                <div className="flex items-baseline gap-2 mb-8">
-                  <span className="text-5xl font-black">{formatCurrency(model.pricePerUse || model.price || 0)}</span>
-                  <span className="text-sm font-bold opacity-80 uppercase tracking-tighter">per execution</span>
-                </div>
+                
+                {hasActiveSubscription ? (
+                  <div className="mb-8">
+                    <Badge variant="success" className="bg-success text-white border-none font-bold mb-2">ACTIVE SUBSCRIPTION</Badge>
+                    <div className="text-sm opacity-80">Unlimited access until:</div>
+                    <div className="font-bold">{new Date(subscriptionExpiry).toLocaleDateString()}</div>
+                  </div>
+                ) : (
+                  <div className="flex items-baseline gap-2 mb-8">
+                    <span className="text-5xl font-black">{formatCurrency(model.pricePerUse || model.price || 0)}</span>
+                    <span className="text-sm font-bold opacity-80 uppercase tracking-tighter">per execution</span>
+                  </div>
+                )}
 
                 <div className="mb-6 space-y-2">
                   <label className="text-[10px] font-black uppercase tracking-widest opacity-80">Your Prompt / Input</label>
@@ -268,15 +325,29 @@ export function ModelDetail() {
                   </div>
                 )}
 
-                <Button 
-                  size="lg" 
-                  variant="secondary" 
-                  className="w-full rounded-full h-14 font-black text-lg shadow-xl shadow-black/10 hover:scale-[1.02] active:scale-[0.98] transition-all button-tactile"
-                  onClick={handleRunModel}
-                >
-                  <Play className="h-5 w-5 mr-2 fill-current" />
-                  Deploy Model
-                </Button>
+                <div className="space-y-4">
+                  <Button 
+                    className="w-full h-14 text-lg font-bold shadow-xl shadow-primary/20 button-tactile"
+                    onClick={handleRunModel}
+                  >
+                    <Play className="h-5 w-5 mr-2 fill-current" />
+                    {hasActiveSubscription ? "Run Model (Free)" : "Pay & Run Model"}
+                  </Button>
+
+                  {!hasActiveSubscription && model.subscriptionPrice && Number(model.subscriptionPrice) > 0 && (
+                    <div className="pt-4 border-t border-primary-foreground/20">
+                      <div className="text-sm font-bold opacity-80 uppercase tracking-tighter mb-3 text-center">Or Subscribe for Unlimited Access</div>
+                      <Button 
+                        variant="outline" 
+                        className="w-full h-14 text-lg font-bold bg-transparent border-primary-foreground/30 hover:bg-primary-foreground hover:text-primary transition-colors"
+                        onClick={handleSubscribe}
+                        disabled={isSubscribing}
+                      >
+                        {isSubscribing ? "Processing..." : `Subscribe - ${model.subscriptionPrice} MATIC / 30 Days`}
+                      </Button>
+                    </div>
+                  )}
+                </div>
               </div>
             </Card>
           </motion.div>

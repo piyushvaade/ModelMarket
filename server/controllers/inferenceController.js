@@ -157,6 +157,7 @@ exports.processInference = async (requestId, modelId, input, isTrial = false) =>
       request.status = 'completed';
       request.output = aiResponse.output;
       request.signature = aiResponse.signature;
+      request.executedBy = aiResponse.executedBy;
       request.completedAt = new Date();
       
       // Save to persistent transactions

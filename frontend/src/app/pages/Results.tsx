@@ -184,6 +184,59 @@ export function Results() {
                   <Badge variant="success">Complete</Badge>
                 </div>
               </div>
+
+              <div className="flex items-center gap-3">
+                <div className="rounded-lg bg-primary/10 p-2">
+                  <Share2 className="h-4 w-4 text-primary" />
+                </div>
+                <div className="flex-1">
+                  <div className="text-xs text-muted-foreground mb-0.5">Executed By (Node)</div>
+                  <div className="text-sm font-mono text-primary">{location.state?.executedBy || "node_alpha"}</div>
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          {/* Tokenomics & Incentives */}
+          <Card className="bg-primary/5 border-primary/20">
+            <h4 className="mb-4 text-sm text-primary uppercase tracking-wide font-black">
+              Tokenomics Breakdown
+            </h4>
+            <div className="space-y-3">
+              {location.state?.useSubscription ? (
+                <div className="p-4 bg-success/10 rounded-lg text-center">
+                  <div className="font-bold text-success mb-2">Subscription Active</div>
+                  <div className="text-sm text-success/80">0 MATIC Transferred</div>
+                  <div className="text-xs text-muted-foreground mt-3">
+                    Node {location.state?.executedBy || "node_alpha"} computed this request. Settlement logic bypassed due to active subscription.
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">Developer Payout (90%)</span>
+                    <span className="font-medium text-success">
+                      {formatCurrency((model.pricePerUse || 0) * 0.90)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">Node Reward (5%)</span>
+                    <span className="font-medium text-primary">
+                      {formatCurrency((model.pricePerUse || 0) * 0.05)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-muted-foreground">Platform Fee (5%)</span>
+                    <span className="font-medium">
+                      {formatCurrency((model.pricePerUse || 0) * 0.05)}
+                    </span>
+                  </div>
+                  <div className="pt-3 mt-3 border-t border-border/50 text-xs text-muted-foreground">
+                    <span className="font-bold text-primary mr-1">Incentive Active:</span> 
+                    Node {location.state?.executedBy || "node_alpha"} successfully computed the inference and received an automated execution reward.
+                  </div>
+                </>
+              )}
             </div>
           </Card>
 

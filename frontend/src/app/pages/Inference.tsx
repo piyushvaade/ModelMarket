@@ -62,12 +62,16 @@ export function Inference() {
         }
 
         const signer = await provider.getSigner();
+        const useSubscription = location.state?.useSubscription || false;
         const contractInterface = new ethers.Interface(CONTRACT_ABI);
-        const encodedData = contractInterface.encodeFunctionData("requestInference", [BigInt(id), userInput]);
+        const encodedData = contractInterface.encodeFunctionData(
+          useSubscription ? "requestSubscribedInference" : "requestInference", 
+          [BigInt(id), userInput]
+        );
         
         const feeData = await provider.getFeeData();
         const priceValue = modelData.pricePerUse || modelData.price || "0";
-        const priceInWei = ethers.parseEther(priceValue.toString());
+        const priceInWei = useSubscription ? 0n : ethers.parseEther(priceValue.toString());
         
         const minTip = ethers.parseUnits("25", "gwei");
         const maxPriorityFeePerGas = (feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas > minTip)
@@ -124,7 +128,7 @@ export function Inference() {
         } else if (data.status === 'completed') {
           setSteps(prev => prev.map(s => ({ ...s, status: "completed" })));
           clearInterval(pollInterval);
-          setTimeout(() => navigate(`/results/${requestId}`, { state: { output: data.output } }), 1000);
+          setTimeout(() => navigate(`/results/${requestId}`, { state: { output: data.output, executedBy: data.executedBy, useSubscription: location.state?.useSubscription } }), 1000);
         } else if (data.status === 'failed') {
           clearInterval(pollInterval);
           toast.error("Inference failed: " + data.error);

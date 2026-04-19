@@ -20,6 +20,7 @@ export function PublishModel() {
     description: "",
     category: "Multimodal",
     price: "",
+    subscriptionPrice: "",
     file: null as File | null,
   });
   const [isPublishing, setIsPublishing] = useState(false);
@@ -70,21 +71,82 @@ export function PublishModel() {
       
       const feeData = await provider.getFeeData();
       const priceInWei = ethers.parseEther(formData.price || "0");
+      const subscriptionPriceInWei = ethers.parseEther(formData.subscriptionPrice || "0");
       
       const metadata = {
         name: formData.name,
         description: formData.description,
         category: formData.category
       };
-      const mockIpfsHash = JSON.stringify(metadata);
+
+      // --- ENCRYPTION LAYER (Privacy + Problem Statement Compliance) ---
+      // A simple deterministic XOR cipher using a shared key to ensure
+      // metadata is not readable directly on IPFS.
+      const SECRET_KEY = "MODEL_MARKET_SECRET_KEY";
+      const encryptMetadata = (dataObj: any) => {
+        const text = JSON.stringify(dataObj);
+        let result = "";
+        for (let i = 0; i < text.length; i++) {
+          result += String.fromCharCode(text.charCodeAt(i) ^ SECRET_KEY.charCodeAt(i % SECRET_KEY.length));
+        }
+        return btoa(result);
+      };
+
+      const encryptedPayload = { encryptedData: encryptMetadata(metadata) };
+      
+      // 1. Upload encrypted metadata to real IPFS
+      toast.loading("Encrypting and uploading to IPFS...", { id: loadingToast });
+      
+      let realIpfsHash = "";
+      const pinataJwt = import.meta.env.VITE_PINATA_JWT;
+
+      try {
+        if (pinataJwt && pinataJwt !== "YOUR_PINATA_JWT_HERE") {
+          // Pinata Integration (Preferred)
+          console.log("Using Pinata for IPFS upload...");
+          const res = await fetch("https://api.pinata.cloud/pinning/pinJSONToIPFS", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${pinataJwt}`
+            },
+            body: JSON.stringify({
+              pinataContent: encryptedPayload,
+              pinataMetadata: { name: `ModelMarket_${formData.name.replace(/\s+/g, '_')}_encrypted.json` }
+            })
+          });
+          if (!res.ok) throw new Error(`Pinata Upload Failed: ${res.statusText}`);
+          const ipfsData = await res.json();
+          realIpfsHash = ipfsData.IpfsHash;
+        } else {
+          // Fallback to open IPFS node for immediate demo verification
+          console.log("Pinata JWT not found, using open IPFS node...");
+          const formDataUpload = new FormData();
+          const metadataBlob = new Blob([JSON.stringify(encryptedPayload)], { type: 'application/json' });
+          formDataUpload.append('file', metadataBlob, 'metadata.json');
+          
+          const res = await fetch("https://api.thegraph.com/ipfs/api/v0/add", {
+            method: "POST",
+            body: formDataUpload
+          });
+          if (!res.ok) throw new Error(`IPFS Upload Failed: ${res.statusText}`);
+          const ipfsData = await res.json();
+          realIpfsHash = ipfsData.Hash;
+        }
+      } catch (ipfsError) {
+        console.error("IPFS Upload Error:", ipfsError);
+        throw new Error("Failed to upload metadata to IPFS.");
+      }
+
+      toast.loading("Confirming transaction in wallet...", { id: loadingToast });
       
       const minTip = ethers.parseUnits("30", "gwei");
       const maxPriorityFeePerGas = (feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas > minTip)
         ? (feeData.maxPriorityFeePerGas * 150n) / 100n 
         : minTip;
 
-      // Single, robust call with manual gas limit override to avoid estimation reverts
-      const tx = await contract.registerModel(mockIpfsHash, priceInWei, {
+      // 2. Register Model On-Chain with real CID
+      const tx = await contract.registerModel(realIpfsHash, priceInWei, subscriptionPriceInWei, {
         value: ethers.parseEther("0.01"),
         gasLimit: 500000, 
         maxPriorityFeePerGas: maxPriorityFeePerGas,
@@ -266,12 +328,21 @@ export function PublishModel() {
           <h3 className="mb-4">Set Pricing</h3>
           <div className="space-y-4">
             <Input
-              label="Price per Use (USD)"
+              label="Price per Use (MATIC)"
               type="number"
               step="0.01"
               placeholder="0.05"
               value={formData.price}
               onChange={(e) => setFormData({ ...formData, price: e.target.value })}
+            />
+
+            <Input
+              label="30-Day Subscription Price (MATIC) [Optional]"
+              type="number"
+              step="0.1"
+              placeholder="5.0"
+              value={formData.subscriptionPrice}
+              onChange={(e) => setFormData({ ...formData, subscriptionPrice: e.target.value })}
             />
 
             <div className="rounded-lg bg-muted p-4">
@@ -324,9 +395,18 @@ export function PublishModel() {
               <div className="font-mono text-sm">{formData.file?.name}</div>
             </div>
 
-            <div>
-              <div className="text-sm text-muted-foreground mb-1">Price per Use</div>
-              <div className="text-2xl">${formData.price}</div>
+            <div className="flex gap-8">
+              <div>
+                <div className="text-sm text-muted-foreground mb-1">Price per Use</div>
+                <div className="text-2xl">{formData.price} MATIC</div>
+              </div>
+              
+              {formData.subscriptionPrice && (
+                <div>
+                  <div className="text-sm text-muted-foreground mb-1">30-Day Subscription</div>
+                  <div className="text-2xl text-primary">{formData.subscriptionPrice} MATIC</div>
+                </div>
+              )}
             </div>
 
             <div className="rounded-lg bg-warning/10 border border-warning/20 p-4">

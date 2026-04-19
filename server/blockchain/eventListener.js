@@ -53,16 +53,50 @@ async function handleEvent(log) {
             const [modelId, cid, owner] = event.args;
             const formattedPrice = "0.01"; // Fallback as price is not in this version's event
 
-            // In a real IPFS scenario, we would fetch(https://ipfs.io/ipfs/${cid})
-            // For MVP, we parse the CID string if it contains mock JSON, or use fallbacks
             let name = `Model ${modelId}`;
             let description = 'On-chain model architecture';
+            let category = 'General';
             
-            if (cid.startsWith('{')) {
+            // Real IPFS Retrieval via public gateway
+            if (cid && (cid.startsWith('Qm') || cid.startsWith('bafy'))) {
+                try {
+                    console.log(`[Sync] Fetching metadata from IPFS for CID: ${cid}...`);
+                    // Use a reliable public gateway (ipfs.io or dweb.link)
+                    // --- DECRYPTION LAYER (Privacy + Problem Statement Compliance) ---
+                    const SECRET_KEY = "MODEL_MARKET_SECRET_KEY";
+                    const decryptMetadata = (base64Str) => {
+                        const text = Buffer.from(base64Str, 'base64').toString('binary');
+                        let result = "";
+                        for (let i = 0; i < text.length; i++) {
+                            result += String.fromCharCode(text.charCodeAt(i) ^ SECRET_KEY.charCodeAt(i % SECRET_KEY.length));
+                        }
+                        return JSON.parse(result);
+                    };
+
+                    const response = await axios.get(`https://ipfs.io/ipfs/${cid}`, { timeout: 10000 });
+                    if (response.data && response.data.encryptedData) {
+                        const decrypted = decryptMetadata(response.data.encryptedData);
+                        name = decrypted.name || name;
+                        description = decrypted.description || description;
+                        category = decrypted.category || category;
+                        console.log(`[Sync] Successfully decrypted and retrieved IPFS metadata for ${name}`);
+                    } else if (response.data) {
+                        // Fallback for unencrypted files
+                        name = response.data.name || name;
+                        description = response.data.description || description;
+                        category = response.data.category || category;
+                        console.log(`[Sync] Successfully retrieved unencrypted IPFS metadata for ${name}`);
+                    }
+                } catch (e) { 
+                    console.error(`[Sync] Failed to fetch or decrypt IPFS metadata for CID ${cid}:`, e.message); 
+                }
+            } else if (cid.startsWith('{')) {
+                // Fallback for legacy mock JSON hashes during demo transition
                 try {
                     const metadata = JSON.parse(cid);
                     name = metadata.name || name;
                     description = metadata.description || description;
+                    category = metadata.category || category;
                 } catch (e) { console.error("Failed to parse mock IPFS metadata"); }
             }
 
@@ -85,6 +119,16 @@ async function handleEvent(log) {
                 type: 'earning',
                 timestamp: new Date().toISOString()
             });
+        } else if (event.name === 'NodeRewarded') {
+            const [requestId, node, amount] = event.args;
+            saveTransaction({
+                requestId: requestId.toString(),
+                node: node,
+                amount: ethers.formatEther(amount),
+                type: 'node_reward',
+                timestamp: new Date().toISOString()
+            });
+            console.log(`[Tokenomics] Node ${node} rewarded ${ethers.formatEther(amount)} MATIC for inference`);
         } else if (event.name === 'InferenceRequested') {
             const [requestId, modelId, user, amount, input] = event.args;
             await inferenceController.processInference(requestId.toString(), modelId.toString(), input);
@@ -109,7 +153,8 @@ async function startSync() {
                 [
                     iface.getEvent("ModelRegistered").topicHash,
                     iface.getEvent("InferenceRequested").topicHash,
-                    iface.getEvent("InferenceSettled").topicHash
+                    iface.getEvent("InferenceSettled").topicHash,
+                    iface.getEvent("NodeRewarded").topicHash
                 ]
             ]
         };
