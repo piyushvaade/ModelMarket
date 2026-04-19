@@ -42,6 +42,11 @@ contract ModelMarket {
         bool isCompleted;
     }
 
+    struct ModelOwnership {
+        address[] owners;
+        uint256[] shares; // Percentages (sum to 100)
+    }
+
     // ============================================
     // Mappings
     // ============================================
@@ -50,17 +55,17 @@ contract ModelMarket {
     mapping(uint256 => InferenceRequest) public requests;
     mapping(address => mapping(uint256 => uint256)) public trialCounts;
     mapping(address => mapping(uint256 => uint256)) public subscriptions; // user -> modelId -> expiryTimestamp
+    mapping(uint256 => ModelOwnership) private ownershipData;
 
     // ============================================
     // Events
     // ============================================
 
-    event ModelPublished(
+    event ModelRegistered(
         uint256 indexed modelId,
         address indexed owner,
-        string ipfsHash,
-        uint256 price,
-        uint256 subscriptionPrice
+        string cid,
+        uint256 price
     );
 
     event InferenceRequested(
@@ -146,6 +151,40 @@ contract ModelMarket {
             subscriptionPrice: _subscriptionPrice,
             isActive: true,
             isFlagged: false
+        });
+
+        emit ModelRegistered(modelCount, msg.sender, _cid, _price);
+    }
+
+    /**
+     * @notice Publishes a new AI model with multiple co-owners and revenue split.
+     */
+    function publishModelMultiOwner(string memory _cid, uint256 _price, uint256 _subscriptionPrice, address[] memory _owners, uint256[] memory _shares) public payable {
+        require(msg.value == 0.01 ether, "Staking fee of 0.01 MATIC required");
+        require(_owners.length == _shares.length, "Mismatched arrays");
+        require(_owners.length > 0, "At least one owner required");
+        
+        uint256 totalShares = 0;
+        for (uint i = 0; i < _shares.length; i++) {
+            totalShares += _shares[i];
+        }
+        require(totalShares == 100, "Shares must sum to 100");
+
+        modelCount++;
+        
+        models[modelCount] = Model({
+            id: modelCount,
+            owner: msg.sender, // The primary publisher
+            ipfsHash: _cid,
+            price: _price,
+            subscriptionPrice: _subscriptionPrice,
+            isActive: true,
+            isFlagged: false
+        });
+
+        ownershipData[modelCount] = ModelOwnership({
+            owners: _owners,
+            shares: _shares
         });
 
         emit ModelRegistered(modelCount, msg.sender, _cid, _price);
@@ -286,6 +325,69 @@ contract ModelMarket {
         }
 
         emit InferenceSettled(_requestId, owner, developerAmount);
+    }
+
+    /**
+     * @notice Settles an inference request by verifying the oracle's signature and distributing funds among multiple co-owners.
+     */
+    function settleInferenceMultiOwner(uint256 _requestId, bytes memory _signature) public {
+        require(_requestId > 0 && _requestId <= requestCount, "Invalid request ID");
+        
+        InferenceRequest storage req = requests[_requestId];
+        require(!req.isCompleted, "Request already completed");
+
+        // Verify the signature is from any authorized node
+        bytes32 messageHash = keccak256(abi.encodePacked(_requestId));
+        bytes32 ethSignedMessageHash = getEthSignedMessageHash(messageHash);
+        address signer = recoverSigner(ethSignedMessageHash, _signature);
+        require(authorizedNodes[signer], "Invalid oracle signature from unauthorized node");
+
+        req.isCompleted = true;
+        
+        // Calculate fee distribution
+        uint256 platformFee = (req.amountPaid * platformFeePercentage) / 100;
+        uint256 nodeReward = (req.amountPaid * nodeFeePercentage) / 100;
+        uint256 remainder = req.amountPaid - platformFee - nodeReward;
+        
+        // Transfer platform & node fees
+        if (platformFee > 0) {
+            payable(admin).transfer(platformFee);
+        }
+        if (nodeReward > 0) {
+            payable(signer).transfer(nodeReward);
+            emit NodeRewarded(_requestId, signer, nodeReward);
+        }
+
+        ModelOwnership storage ownership = ownershipData[req.modelId];
+        
+        if (ownership.owners.length > 0) {
+            // Multi-owner distribution
+            for (uint i = 0; i < ownership.owners.length; i++) {
+                uint256 shareAmount = (remainder * ownership.shares[i]) / 100;
+                if (shareAmount > 0) {
+                    payable(ownership.owners[i]).transfer(shareAmount);
+                    emit InferenceSettled(_requestId, ownership.owners[i], shareAmount);
+                }
+            }
+        } else {
+            // Fallback for single-owner
+            Model storage model = models[req.modelId];
+            if (remainder > 0) {
+                payable(model.owner).transfer(remainder);
+                emit InferenceSettled(_requestId, model.owner, remainder);
+            }
+        }
+    }
+
+    /**
+     * @notice Retrieves the multi-owner revenue split data for a model.
+     * @param _modelId The model identifier.
+     * @return owners Array of owner addresses.
+     * @return shares Array of percentage shares.
+     */
+    function getOwnershipData(uint256 _modelId) public view returns (address[] memory owners, uint256[] memory shares) {
+        ModelOwnership storage ownership = ownershipData[_modelId];
+        return (ownership.owners, ownership.shares);
     }
 
     /**

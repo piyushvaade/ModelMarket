@@ -1,9 +1,9 @@
 import { motion } from "motion/react";
-import { useParams, useNavigate } from "react-router";
+import { useParams, useNavigate, Link } from "react-router";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
-import { Star, User, Shield, Zap, Clock, ArrowLeft, Play, Info } from "lucide-react";
+import { Star, User, Shield, Zap, Clock, ArrowLeft, Play, Info, Sparkles } from "lucide-react";
 import { formatCurrency, formatAddress, cn } from "../lib/utils";
 import { useWallet } from "../contexts/WalletContext";
 import { useState, useEffect } from "react";
@@ -228,13 +228,48 @@ export function ModelDetail() {
               <h3 className="text-xl font-bold mb-4">Architecture Description</h3>
               <p className="text-muted-foreground leading-relaxed text-lg mb-8">{model.description}</p>
               
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 mb-8">
                 {(model.tags || []).map((tag: string) => (
                   <Badge key={tag} className="bg-accent text-accent-foreground border-none font-bold rounded-md px-3 py-1">
                     #{tag}
                   </Badge>
                 ))}
               </div>
+
+              {model.owners && model.owners.length > 1 && (
+                <div className="pt-8 border-t border-border/40">
+                  <h3 className="text-xl font-bold mb-6 flex items-center gap-2">
+                    Co-Creators & Split
+                    <Badge className="bg-primary/10 text-primary border-none text-[10px] font-black tracking-widest uppercase">Decentralized Revenue</Badge>
+                  </h3>
+                  
+                  <div className="space-y-4">
+                    {model.owners.map((ownerAddress: string, idx: number) => {
+                      const share = model.shares ? model.shares[idx] : 0;
+                      // Generate a deterministic color based on index
+                      const colors = ["#6366f1", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899"];
+                      const color = colors[idx % colors.length];
+                      
+                      return (
+                        <div key={idx} className="flex items-center gap-4">
+                          <div className="w-10 h-10 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: `${color}20` }}>
+                            <User className="h-4 w-4" style={{ color }} />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex justify-between items-center mb-1">
+                              <span className="text-sm font-bold truncate pr-4">{ownerAddress}</span>
+                              <span className="text-sm font-black" style={{ color }}>{share}%</span>
+                            </div>
+                            <div className="h-2 w-full bg-muted rounded-full overflow-hidden">
+                              <div className="h-full rounded-full" style={{ width: `${share}%`, backgroundColor: color }} />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
             </Card>
           </motion.div>
 
@@ -326,6 +361,15 @@ export function ModelDetail() {
                 )}
 
                 <div className="space-y-4">
+                  <Link to="/playground" className="block">
+                    <Button 
+                      className="w-full h-14 text-lg font-bold bg-white text-primary hover:bg-white/90 shadow-xl shadow-white/20 button-tactile"
+                    >
+                      <Sparkles className="h-5 w-5 mr-2" />
+                      Try for Free (3 Trials Left)
+                    </Button>
+                  </Link>
+
                   <Button 
                     className="w-full h-14 text-lg font-bold shadow-xl shadow-primary/20 button-tactile"
                     onClick={handleRunModel}

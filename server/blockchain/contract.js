@@ -9,7 +9,8 @@ const ABI = [
   "function models(uint256 modelId) external view returns (uint256 id, address owner, string ipfsHash, uint256 price, uint256 subscriptionPrice, bool isActive, bool isFlagged)",
   "function subscriptions(address user, uint256 modelId) external view returns (uint256)",
   "event SubscriptionPurchased(uint256 indexed modelId, address indexed user, uint256 expiry, uint256 amount)",
-  "event NodeRewarded(uint256 indexed requestId, address indexed node, uint256 amount)"
+  "event NodeRewarded(uint256 indexed requestId, address indexed node, uint256 amount)",
+  "function getOwnershipData(uint256 _modelId) public view returns (address[] memory owners, uint256[] memory shares)"
 ];
 
 const provider = new ethers.JsonRpcProvider(process.env.RPC_URL);

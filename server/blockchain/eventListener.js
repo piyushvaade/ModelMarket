@@ -101,14 +101,30 @@ async function handleEvent(log) {
                 } catch (e) { console.error("Failed to parse mock IPFS metadata"); }
             }
 
+            let ownersArray = [owner];
+            let sharesArray = [100];
+            
+            try {
+                const { contract } = require('./contract');
+                const ownershipData = await contract.getOwnershipData(modelId);
+                if (ownershipData && ownershipData.owners && ownershipData.owners.length > 0) {
+                    ownersArray = ownershipData.owners;
+                    sharesArray = ownershipData.shares.map(s => Number(s));
+                }
+            } catch (e) {
+                console.error(`[Sync] Failed to fetch ownership data for model ${modelId}:`, e.message);
+            }
+
             modelController.addModel({
                 id: modelId.toString(),
                 name: name,
                 owner: owner,
+                owners: ownersArray,
+                shares: sharesArray,
                 ipfsHash: cid,
                 price: formattedPrice || "0",
                 isActive: true,
-                category: 'General',
+                category: category,
                 description: description
             });
         } else if (event.name === 'InferenceSettled') {

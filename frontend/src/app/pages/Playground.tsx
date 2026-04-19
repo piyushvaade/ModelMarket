@@ -3,7 +3,7 @@ import { motion } from "motion/react";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
-import { fetchModels, submitTrial, fetchInferenceStatus, rateModel } from "../lib/api";
+import { fetchModels, submitFastApiTrial, fetchInferenceStatus, rateModel } from "../lib/api";
 import { toast } from "sonner";
 import { Play, Star, AlertTriangle, ExternalLink } from "lucide-react";
 import { Link } from "react-router";
@@ -62,37 +62,17 @@ export function Playground() {
 
     await Promise.all(selectedModelIds.map(async (modelId) => {
       try {
-        const res = await submitTrial({ modelId, input, userWallet: address || undefined });
+        const res = await submitFastApiTrial({ modelId, input });
         
-        return new Promise<void>((resolve) => {
-          const poll = setInterval(async () => {
-            try {
-              const status = await fetchInferenceStatus(res.requestId);
-              if (status.status === 'completed') {
-                clearInterval(poll);
-                setResults(prev => ({
-                  ...prev,
-                  [modelId]: { ...prev[modelId], status: 'success', output: status.output, trialsRemaining: res.trialsRemaining }
-                }));
-                resolve();
-              } else if (status.status === 'failed') {
-                clearInterval(poll);
-                setResults(prev => ({
-                  ...prev,
-                  [modelId]: { ...prev[modelId], status: 'error', error: 'Inference failed' }
-                }));
-                resolve();
-              }
-            } catch(e) {
-              clearInterval(poll);
-              setResults(prev => ({
-                ...prev,
-                [modelId]: { ...prev[modelId], status: 'error', error: 'Polling failed' }
-              }));
-              resolve();
-            }
-          }, 1500);
-        });
+        setResults(prev => ({
+          ...prev,
+          [modelId]: { 
+            ...prev[modelId], 
+            status: 'success', 
+            output: res.output, 
+            trialsRemaining: res.trialsRemaining 
+          }
+        }));
 
       } catch (err: any) {
         const exhausted = err.message.includes("limit");
@@ -190,7 +170,14 @@ export function Playground() {
                       <div className="flex justify-between items-start mb-4 pb-4 border-b border-border/40">
                         <div>
                           <h4 className="font-black text-lg">{model.name}</h4>
-                          <Badge className="mt-1 bg-primary/10 text-primary border-none text-[10px]">TRIAL MODE</Badge>
+                          <div className="flex items-center gap-2 mt-1">
+                            <Badge className="bg-primary/10 text-primary border-none text-[10px]">TRIAL MODE</Badge>
+                            {res.trialsRemaining !== undefined && (
+                              <Badge className="bg-amber-500/10 text-amber-500 border-none text-[10px] font-bold">
+                                {res.trialsRemaining} TRIALS LEFT
+                              </Badge>
+                            )}
+                          </div>
                         </div>
                         <Link to={`/model/${model.id}`} className="p-2 hover:bg-accent rounded-full transition-colors">
                           <ExternalLink className="h-4 w-4 text-muted-foreground" />

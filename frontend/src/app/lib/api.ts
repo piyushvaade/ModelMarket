@@ -47,6 +47,20 @@ export async function submitTrial(data: { modelId: string; input: any }) {
   return response.json();
 }
 
+export async function submitFastApiTrial(data: { modelId: string; input: any }) {
+  const FASTAPI_URL = 'http://127.0.0.1:8001';
+  const response = await fetch(`${FASTAPI_URL}/trial`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  });
+  if (!response.ok) {
+    const errorData = await response.json();
+    throw new Error(errorData.error || 'Trial request failed');
+  }
+  return response.json();
+}
+
 export async function rateModel(modelId: string, rating: number) {
   const response = await fetch(`${BASE_URL}/models/${modelId}/rate`, {
     method: 'POST',

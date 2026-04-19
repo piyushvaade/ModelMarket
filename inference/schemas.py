@@ -7,6 +7,10 @@ class InferenceRequest(BaseModel):
     inputHash: str
     isTrial: bool = False
 
+class TrialInferenceRequest(BaseModel):
+    modelId: str
+    input: str
+
 class InferenceResponse(BaseModel):
     output: str
     outputHash: str

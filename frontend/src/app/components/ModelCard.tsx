@@ -168,6 +168,16 @@ export function ModelCard({ model, loading }: ModelCardProps) {
                 <div className="text-[10px] text-muted-foreground uppercase font-black tracking-widest">per use</div>
               </div>
             </div>
+
+            {/* Trial CTA */}
+            <div className="pt-4 mt-4 border-t border-border/40">
+              <Link to="/playground" onClick={(e) => e.stopPropagation()} className="block w-full">
+                <button className="w-full py-2.5 rounded-xl bg-primary/10 text-primary font-bold text-sm hover:bg-primary hover:text-white transition-all button-tactile flex items-center justify-center gap-2">
+                  <Sparkles className="h-4 w-4" />
+                  Try for Free (3 Trials Left)
+                </button>
+              </Link>
+            </div>
           </div>
         </div>
       </Link>

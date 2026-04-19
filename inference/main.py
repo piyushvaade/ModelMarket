@@ -123,6 +123,71 @@ async def infer(request_data: InferenceRequest, request: Request, x_api_key: str
             content={"error": f"Internal server error: {str(e)}"}
         )
 
+# --- Trial Mode System ---
+trial_counts = {} # { "ip": {"modelId": count} }
+MAX_TRIALS = 3
+
+from schemas import TrialInferenceRequest
+
+@app.post("/trial")
+async def trial_infer(request_data: TrialInferenceRequest, request: Request):
+    req_id = getattr(request.state, "request_id", "unknown")
+    client_ip = request.client.host if request.client else "unknown"
+    
+    logger.info(f"[{req_id}] Trial requested for model: {request_data.modelId} from IP: {client_ip}")
+
+    # 1. Initialize tracking for IP
+    if client_ip not in trial_counts:
+        trial_counts[client_ip] = {}
+    
+    if request_data.modelId not in trial_counts[client_ip]:
+        trial_counts[client_ip][request_data.modelId] = 0
+
+    # 2. Check limits
+    if trial_counts[client_ip][request_data.modelId] >= MAX_TRIALS:
+        logger.warning(f"[{req_id}] Trial limit exceeded for {client_ip} on model {request_data.modelId}")
+        return JSONResponse(
+            status_code=403,
+            content={"error": "Trial limit exceeded for this model. Please connect your wallet and upgrade to full access."}
+        )
+
+    # 3. Validate input
+    if not request_data.input.strip():
+        return JSONResponse(status_code=400, content={"error": "Input string cannot be empty"})
+
+    if request_data.modelId not in MODEL_REGISTRY:
+        return JSONResponse(status_code=404, content={"error": f"Model '{request_data.modelId}' not found in registry"})
+
+    # 4. Execute the local model
+    try:
+        logger.debug(f"[{req_id}] Running PyTorch inference engine (TRIAL)...")
+        result = execute_model(request_data.modelId, request_data.input)
+        
+        if result.startswith("Error:"):
+            return JSONResponse(status_code=500, content={"error": result})
+
+        # 5. Apply Watermark
+        watermarked_output = f"[TRIAL MODE]\n{result}\n\n[End of Trial Output. Upgrade for full access.]"
+
+        # 6. Increment counter
+        trial_counts[client_ip][request_data.modelId] += 1
+        trials_remaining = MAX_TRIALS - trial_counts[client_ip][request_data.modelId]
+
+        logger.info(f"[{req_id}] Trial successful. Remaining for {client_ip}: {trials_remaining}")
+        
+        return {
+            "output": watermarked_output,
+            "trialsRemaining": trials_remaining,
+            "status": "completed"
+        }
+
+    except Exception as e:
+        logger.exception(f"[{req_id}] Unexpected system error in trial: {str(e)}")
+        return JSONResponse(
+            status_code=500,
+            content={"error": f"Internal server error: {str(e)}"}
+        )
+
 if __name__ == "__main__":
     import uvicorn
     logger.info(f"Starting ModelMarket Inference Service on {HOST}:{PORT}")
