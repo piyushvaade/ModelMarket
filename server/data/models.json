@@ -1,0 +1,50 @@
+[
+  {
+    "id": "1",
+    "name": "FinancialAnalyst-v1",
+    "description": "Analyzes earnings reports, market news, and financial text. Returns structured insights on risks, opportunities, and key metrics.",
+    "category": "Finance",
+    "author": "AI Systems Lab",
+    "authorAddress": "0x8f3c1d9e58a07e981fa76d26648102703e5d0f0",
+    "pricePerUse": 0.02,
+    "rating": 4.9,
+    "usageCount": 1204,
+    "featured": true,
+    "tags": ["Finance", "Analysis", "Markets"],
+    "examples": [
+      { "input": "Apple reported Q3 revenue of $85.8 billion...", "output": "### Analysis\nKey Metrics: $85.8B Revenue..." }
+    ]
+  },
+  {
+    "id": "2",
+    "name": "CodeReviewer-v1",
+    "description": "Reviews code for bugs, security issues, and improvements. Returns a detailed review with quality score.",
+    "category": "Developer Tools",
+    "author": "DeepMind Collective",
+    "authorAddress": "0x4b2a...7c9e",
+    "pricePerUse": 0.015,
+    "rating": 4.8,
+    "usageCount": 2120,
+    "featured": true,
+    "tags": ["Code", "Security", "Developer"],
+    "examples": [
+      { "input": "def get_user(id): query = 'SELECT * FROM users WHERE id = ' + id...", "output": "### Review\nBugs: SQL Injection Vulnerability..." }
+    ]
+  },
+  {
+    "id": "3",
+    "name": "ResearchSummarizer-v1",
+    "description": "Summarizes research papers and long articles into structured insights with key findings and practical implications.",
+    "category": "Research",
+    "author": "SoundLab AI",
+    "authorAddress": "0x9e7f...3b1c",
+    "pricePerUse": 0.01,
+    "rating": 5.0,
+    "usageCount": 826,
+    "featured": true,
+    "tags": ["Research", "Summary", "Academic"],
+    "examples": [
+      { "input": "This study examined the effects of sleep deprivation...", "output": "### Summary\nMain Finding: 40% reduction in memory retention..." }
+    ]
+  }
+]

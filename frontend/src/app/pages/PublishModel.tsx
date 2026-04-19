@@ -1,13 +1,15 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useNavigate } from "react-router";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
 import { Badge } from "../components/ui/Badge";
-import { Upload, Check, AlertCircle, Info } from "lucide-react";
+import { Upload, Check, AlertCircle, Info, Loader2 } from "lucide-react";
 import { useWallet } from "../contexts/WalletContext";
 import { toast } from "sonner";
 import { CATEGORIES } from "../data/models";
+import { ethers } from "ethers";
+import { CONTRACT_ADDRESS, CONTRACT_ABI } from "../lib/blockchain";
 
 export function PublishModel() {
   const navigate = useNavigate();
@@ -20,6 +22,8 @@ export function PublishModel() {
     price: "",
     file: null as File | null,
   });
+  const [isPublishing, setIsPublishing] = useState(false);
+  const startedRef = useRef(false);
 
   if (!isConnected) {
     return (
@@ -43,45 +47,51 @@ export function PublishModel() {
   };
 
   const handlePublish = async () => {
-    if (!window.ethereum) return toast.error("MetaMask not found");
+    if (!window.ethereum || startedRef.current) return;
+    startedRef.current = true; // Lock IMMEDIATELY
     
+    setIsPublishing(true);
     const loadingToast = toast.loading("Publishing to blockchain...");
     
     try {
-      const { ethers } = await import("ethers");
-      const { CONTRACT_ADDRESS, CONTRACT_ABI } = await import("../lib/blockchain");
-      
       const provider = new ethers.BrowserProvider(window.ethereum);
+      
+      // Network check
+      const network = await provider.getNetwork();
+      if (network.chainId !== BigInt(80002)) {
+         await window.ethereum.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: '0x13882' }],
+          });
+      }
+
       const signer = await provider.getSigner();
       const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
       
-      // Fetch current fee data to avoid 'gas tip too low' errors on Polygon Amoy
       const feeData = await provider.getFeeData();
-      
-      // Convert price to Wei
       const priceInWei = ethers.parseEther(formData.price || "0");
       
-      // Serialize metadata for the mock IPFS hash
       const metadata = {
         name: formData.name,
         description: formData.description,
         category: formData.category
       };
-      const mockIpfsHash = JSON.stringify(metadata); // Simulated IPFS hash containing metadata
+      const mockIpfsHash = JSON.stringify(metadata);
       
-      // Force a minimum of 30 Gwei for the priority fee (tip) as Amoy sometimes requires it
       const minTip = ethers.parseUnits("30", "gwei");
       const maxPriorityFeePerGas = (feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas > minTip)
         ? (feeData.maxPriorityFeePerGas * 150n) / 100n 
         : minTip;
 
+      // Single, robust call with manual gas limit override to avoid estimation reverts
       const tx = await contract.registerModel(mockIpfsHash, priceInWei, {
-        value: ethers.parseEther("0.01"), // Anti-spam staking fee
+        value: ethers.parseEther("0.01"),
+        gasLimit: 500000, 
         maxPriorityFeePerGas: maxPriorityFeePerGas,
         maxFeePerGas: (feeData.maxFeePerGas || ethers.parseUnits("50", "gwei")) + minTip
       });
+
       toast.loading("Transaction pending...", { id: loadingToast });
-      
       await tx.wait();
       
       toast.success("Model published on-chain successfully!", { id: loadingToast });
@@ -89,6 +99,8 @@ export function PublishModel() {
     } catch (error: any) {
       console.error(error);
       toast.error(error.reason || error.message || "Failed to publish model", { id: loadingToast });
+    } finally {
+      setIsPublishing(false);
     }
   };
 
@@ -331,8 +343,15 @@ export function PublishModel() {
             <Button variant="outline" onClick={() => setStep("pricing")}>
               Back
             </Button>
-            <Button onClick={handlePublish}>
-              Publish Model
+            <Button onClick={handlePublish} disabled={isPublishing}>
+              {isPublishing ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Publishing...
+                </>
+              ) : (
+                "Publish Model"
+              )}
             </Button>
           </div>
         </Card>

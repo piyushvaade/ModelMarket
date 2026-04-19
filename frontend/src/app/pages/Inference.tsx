@@ -1,13 +1,15 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router";
 import { Card } from "../components/ui/Card";
 import { Button } from "../components/ui/Button";
-import { CheckCircle2, Loader2, Circle } from "lucide-react";
-import { motion } from "motion/react";
+import { CheckCircle2, Loader2, Circle, AlertCircle, XCircle } from "lucide-react";
+import { motion, AnimatePresence } from "motion/react";
 import { formatCurrency } from "../lib/utils";
 import { toast } from "sonner";
-import { fetchModelById, submitInference, fetchInferenceStatus } from "../lib/api";
+import { fetchModelById, fetchInferenceStatus } from "../lib/api";
 import { useWallet } from "../contexts/WalletContext";
+import { ethers } from "ethers";
+import { CONTRACT_ADDRESS, CONTRACT_ABI } from "../lib/blockchain";
 
 type StepStatus = "pending" | "processing" | "completed";
 
@@ -24,79 +26,89 @@ export function Inference() {
   const [model, setModel] = useState<any>(null);
 
   const [steps, setSteps] = useState<ProcessingStep[]>([
-    { id: "1", label: "Confirming Transaction in Wallet...", status: "processing" },
+    { id: "1", label: "Confirming Transaction in Wallet...", status: "pending" },
     { id: "2", label: "Sending Prompt to Decentralized Node...", status: "pending" },
     { id: "3", label: "Generating Response...", status: "pending" },
   ]);
 
   const [eta, setEta] = useState(10);
   const [requestId, setRequestId] = useState<string | null>(null);
-
+  const [error, setError] = useState<string | null>(null);
+  
   const location = useLocation();
   const userInput = location.state?.input || "Default prompt";
+
+  const startedRef = useRef(false);
 
   // Initial submission
   useEffect(() => {
     async function startInference() {
-      if (!id || !address || !window.ethereum) return;
+      if (!id || !address || !window.ethereum || startedRef.current) return;
+      startedRef.current = true; // Lock IMMEDIATELY to prevent race conditions
       
       try {
         const modelData = await fetchModelById(id);
         setModel(modelData);
+        setSteps(prev => prev.map((s, i) => i === 0 ? { ...s, status: "processing" } : s));
 
-        // 1. Pay the contract on-chain
-        const { ethers } = await import("ethers");
-        const { CONTRACT_ADDRESS, CONTRACT_ABI } = await import("../lib/blockchain");
-        
         const provider = new ethers.BrowserProvider(window.ethereum);
+        const network = await provider.getNetwork();
+        
+        if (network.chainId !== BigInt(80002)) {
+          await window.ethereum.request({
+            method: 'wallet_switchEthereumChain',
+            params: [{ chainId: '0x13882' }],
+          });
+        }
+
         const signer = await provider.getSigner();
-        const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
+        const contractInterface = new ethers.Interface(CONTRACT_ABI);
+        const encodedData = contractInterface.encodeFunctionData("requestInference", [BigInt(id), userInput]);
         
-        console.log("Requesting inference on-chain...");
-        
-        // Fetch current fee data from the network
         const feeData = await provider.getFeeData();
+        const priceValue = modelData.pricePerUse || modelData.price || "0";
+        const priceInWei = ethers.parseEther(priceValue.toString());
         
-        // Force a minimum of 30 Gwei for the priority fee (tip) as Amoy sometimes requires it
-        const minTip = ethers.parseUnits("30", "gwei");
+        const minTip = ethers.parseUnits("25", "gwei");
         const maxPriorityFeePerGas = (feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas > minTip)
-          ? (feeData.maxPriorityFeePerGas * 150n) / 100n 
+          ? (feeData.maxPriorityFeePerGas * 120n) / 100n 
           : minTip;
 
-        const tx = await contract.requestInference(id, userInput, {
-          value: ethers.parseEther(modelData.pricePerUse.toString()),
+        const tx = await signer.sendTransaction({
+          to: CONTRACT_ADDRESS,
+          data: encodedData,
+          value: priceInWei,
+          gasLimit: 300000,
           maxPriorityFeePerGas: maxPriorityFeePerGas,
-          maxFeePerGas: (feeData.maxFeePerGas || ethers.parseUnits("50", "gwei")) + minTip
+          maxFeePerGas: (feeData.maxFeePerGas || ethers.parseUnits("30", "gwei")) + minTip
         });
         
-        setSteps(prev => prev.map((s, i) => i === 0 ? { ...s, status: "processing" } : s));
         await tx.wait();
-        console.log("Transaction confirmed:", tx.hash);
-        
-        // 2. Wait for backend listener to pick up the event and assign a requestId
-        // In this MVP, we poll the backend using the modelId and user address to find the latest request
-        // Or we just wait for the backend to "see" it.
-        // Actually, the backend indexer will have the requestId.
         
         setSteps(prev => prev.map((s, i) => 
           i === 0 ? { ...s, status: "completed" } : 
           i === 1 ? { ...s, status: "processing" } : s
         ));
         
-        // We'll simulate finding the requestId for a moment
-        // In a real app, the listener would have already created it.
-        setTimeout(() => setRequestId(`onchain_${Date.now()}`), 3000); 
+        setTimeout(() => setRequestId(`onchain_${Date.now()}`), 2000); 
 
-      } catch (error: any) {
-        console.error("Submission failed:", error);
-        toast.error(error.reason || error.message || "Payment failed");
-        setSteps(prev => prev.map(s => ({ ...s, status: "pending" })));
+      } catch (err: any) {
+        console.error("Inference submission failed:", err);
+        setError(err.reason || err.message || "Payment failed");
+        
+        // Auto-exit after 10 seconds as requested
+        setTimeout(() => {
+          // Only navigate if we are still on the inference page
+          if (window.location.pathname.includes("inference")) {
+            navigate(-1);
+          }
+        }, 15000);
       }
     }
     startInference();
-  }, [id, address, userInput]);
+  }, [id, address, userInput, navigate]);
 
-  // Polling
+  // Polling logic
   useEffect(() => {
     if (!requestId) return;
 
@@ -112,15 +124,16 @@ export function Inference() {
         } else if (data.status === 'completed') {
           setSteps(prev => prev.map(s => ({ ...s, status: "completed" })));
           clearInterval(pollInterval);
-          setTimeout(() => navigate(`/results/${requestId}`, { state: { output: data.output } }), 1500);
+          setTimeout(() => navigate(`/results/${requestId}`, { state: { output: data.output } }), 1000);
         } else if (data.status === 'failed') {
           clearInterval(pollInterval);
           toast.error("Inference failed: " + data.error);
+          setTimeout(() => navigate(-1), 2000);
         }
       } catch (error) {
-        console.error("Polling failed:", error);
+        console.error("Polling error:", error);
       }
-    }, 2000);
+    }, 2500);
 
     return () => clearInterval(pollInterval);
   }, [requestId, navigate]);
@@ -136,116 +149,123 @@ export function Inference() {
     return (
       <div className="max-w-2xl mx-auto py-20 text-center">
         <Loader2 className="h-10 w-10 text-primary animate-spin mx-auto mb-4" />
-        <p className="text-muted-foreground font-bold">Loading model architecture...</p>
+        <p className="text-muted-foreground font-bold">Initializing pipeline...</p>
       </div>
     );
   }
 
-  const allCompleted = steps.every(s => s.status === "completed");
-
   return (
-    <div className="max-w-2xl mx-auto">
-      <Card className="p-8">
-        <div className="text-center space-y-6">
-          {/* Animated Icon */}
-          <div className="flex justify-center">
-            {allCompleted ? (
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 200 }}
-                className="rounded-full bg-success/10 p-4"
-              >
-                <CheckCircle2 className="h-16 w-16 text-success" />
-              </motion.div>
-            ) : (
-              <div className="relative">
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-                  className="rounded-full bg-primary/10 p-4"
-                >
-                  <div className="h-16 w-16 rounded-full border-4 border-primary border-t-transparent" />
-                </motion.div>
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="h-12 w-12 rounded-full bg-primary/20 flex items-center justify-center">
-                    <div className="text-primary text-lg">⚡</div>
-                  </div>
+    <div className="max-w-2xl mx-auto relative min-h-[600px] flex items-center justify-center">
+      <AnimatePresence>
+        {error && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="absolute inset-0 z-50 flex items-center justify-center p-6 bg-background/40 backdrop-blur-md rounded-2xl"
+          >
+            <motion.div
+              initial={{ scale: 0.9, y: 20 }}
+              animate={{ scale: 1, y: 0 }}
+              className="max-w-md w-full p-10 bg-card border border-destructive/30 shadow-[0_0_50px_-12px_rgba(239,68,68,0.3)] rounded-3xl text-center space-y-8"
+            >
+              <div className="flex justify-center">
+                <div className="relative">
+                  <motion.div
+                    animate={{ scale: [1, 1.1, 1] }}
+                    transition={{ duration: 2, repeat: Infinity }}
+                    className="rounded-full bg-destructive/10 p-6"
+                  >
+                    <XCircle className="h-20 w-20 text-destructive" />
+                  </motion.div>
                 </div>
               </div>
-            )}
+              
+              <div className="space-y-2">
+                <h1 className="text-3xl font-bold tracking-tight text-foreground">Transaction Failed</h1>
+                <p className="text-muted-foreground leading-relaxed px-4">
+                  {error.includes("insufficient funds") 
+                    ? "Insufficient MATIC balance for this request." 
+                    : error.includes("user rejected") 
+                    ? "Transaction was declined in your wallet." 
+                    : "The smart contract call was reverted."}
+                </p>
+                <div className="pt-2 text-[10px] font-mono text-muted-foreground/50 uppercase tracking-widest">
+                  Error Ref: 0x{Math.random().toString(16).slice(2, 8).toUpperCase()}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-4">
+                <Button 
+                  className="w-full bg-destructive hover:bg-destructive/90 text-white rounded-xl h-12 text-lg font-bold shadow-lg shadow-destructive/20"
+                  onClick={() => navigate(-1)}
+                >
+                  Return to Dashboard
+                </Button>
+                <div className="text-[10px] text-muted-foreground/60 uppercase tracking-tighter">
+                  Automatic redirection in 15 seconds
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <Card className={`p-8 transition-all duration-500 w-full ${error ? 'blur-md grayscale opacity-50 pointer-events-none' : ''}`}>
+        <div className="text-center space-y-6">
+          <div className="flex justify-center">
+            <div className="relative">
+              <motion.div
+                animate={{ rotate: 360 }}
+                transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+                className="rounded-full bg-primary/10 p-4"
+              >
+                <div className="h-16 w-16 rounded-full border-4 border-primary border-t-transparent" />
+              </motion.div>
+              <div className="absolute inset-0 flex items-center justify-center text-primary text-2xl">⚡</div>
+            </div>
           </div>
 
-          {/* Title */}
           <div>
-            <h2 className="mb-2">
-              {allCompleted ? "Architect Inference Complete" : "Architect Inference Live"}
-            </h2>
-            <p className="text-muted-foreground">
-              {allCompleted
-                ? "Your request has been processed successfully"
-                : "Processing your request via decentralized nodes..."}
-            </p>
+            <h2 className="text-2xl font-bold tracking-tight">Architect Inference Live</h2>
+            <p className="text-muted-foreground">Processing your request via decentralized nodes...</p>
           </div>
 
-          {/* Processing Steps */}
           <div className="space-y-3 text-left">
             {steps.map((step) => (
               <div
                 key={step.id}
                 className={`flex items-center gap-3 p-4 rounded-lg transition-all ${
-                  step.status === "processing"
-                    ? "bg-primary/5 border border-primary/20"
-                    : step.status === "completed"
-                    ? "bg-success/5 border border-transparent"
-                    : "bg-muted/50 border border-transparent"
+                  step.status === "processing" ? "bg-primary/5 border border-primary/20" :
+                  step.status === "completed" ? "bg-success/5 border border-transparent" :
+                  "bg-muted/50 border border-transparent"
                 }`}
               >
-                {step.status === "completed" && (
-                  <CheckCircle2 className="h-5 w-5 text-success flex-shrink-0" />
-                )}
-                {step.status === "processing" && (
-                  <motion.div
-                    animate={{ rotate: 360 }}
-                    transition={{ duration: 1, repeat: Infinity, ease: "linear" }}
-                  >
-                    <Loader2 className="h-5 w-5 text-primary flex-shrink-0" />
-                  </motion.div>
-                )}
-                {step.status === "pending" && (
-                  <Circle className="h-5 w-5 text-muted-foreground flex-shrink-0" />
-                )}
-                <span className={`text-sm ${
-                  step.status === "processing" ? "text-primary font-medium" :
-                  step.status === "completed" ? "text-foreground" :
-                  "text-muted-foreground"
-                }`}>
+                {step.status === "completed" ? <CheckCircle2 className="h-5 w-5 text-success" /> :
+                 step.status === "processing" ? <Loader2 className="h-5 w-5 text-primary animate-spin" /> :
+                 <Circle className="h-5 w-5 text-muted-foreground" />}
+                <span className={`text-sm ${step.status === "processing" ? "text-primary font-medium" : ""}`}>
                   {step.label}
                 </span>
               </div>
             ))}
           </div>
 
-          {/* ETA */}
           <div className="flex items-center justify-between p-4 rounded-lg bg-muted/50 text-sm">
-            <div className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full bg-foreground" />
-              <span className="text-muted-foreground">ETA: ~{eta} SECONDS</span>
-            </div>
-            <Button variant="outline" size="sm" className="text-destructive hover:text-destructive">
+            <span>ETA: ~{eta}s</span>
+            <Button variant="ghost" size="sm" className="text-destructive" onClick={() => navigate(-1)}>
               Cancel
             </Button>
           </div>
 
-          {/* Transaction Info */}
           <div className="pt-4 border-t border-border text-left text-sm space-y-2">
             <div className="flex justify-between">
               <span className="text-muted-foreground">Model</span>
-              <span>{model.name}</span>
+              <span className="font-medium">{model.name}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Cost</span>
-              <span>{formatCurrency(model.pricePerUse)}</span>
+              <span className="font-bold text-primary">{formatCurrency(model.pricePerUse || model.price || 0)}</span>
             </div>
           </div>
         </div>

@@ -1,6 +1,3 @@
-<<<<<<< HEAD
-[]
-=======
 [
   {
     "id": "2",
@@ -23,6 +20,15 @@
     "isActive": true,
     "category": "General",
     "description": "2.o"
+  },
+  {
+    "id": "5",
+    "name": "GT650",
+    "owner": "0xd26Dfba2665B09Be11FCBA7A88c01b8f37c4A501",
+    "ipfsHash": "{\"name\":\"GT650\",\"description\":\"Identify \",\"category\":\"Multimodal\"}",
+    "price": "0.01",
+    "isActive": true,
+    "category": "General",
+    "description": "Identify "
   }
 ]
->>>>>>> 7c5a5b0a1bae42862849c7a1aed6dd447bfb0e11

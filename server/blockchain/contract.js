@@ -1,12 +1,12 @@
 const { ethers } = require('ethers');
 
 const ABI = [
-  "event ModelPublished(uint256 indexed modelId, address indexed owner, string ipfsHash, uint256 price)",
+  "event ModelRegistered(uint256 indexed modelId, address indexed owner, string cid, uint256 price)",
   "event InferenceRequested(uint256 indexed requestId, uint256 indexed modelId, address indexed user, uint256 amount, string input)",
   "event InferenceSettled(uint256 indexed requestId, address indexed developer, uint256 amount)",
   "function settleInference(uint256 _requestId, bytes memory _signature) public",
-  "function flagModel(uint256 _modelId) public",
-  "function models(uint256 modelId) external view returns (uint256 id, address owner, string ipfsHash, uint256 price, bool isActive, bool isFlagged)"
+  "function registerModel(string memory _cid, uint256 _price) public payable",
+  "function models(uint256 modelId) external view returns (uint256 id, address owner, string ipfsHash, uint256 price, bool isActive)"
 ];
 
 const provider = new ethers.JsonRpcProvider(process.env.RPC_URL);

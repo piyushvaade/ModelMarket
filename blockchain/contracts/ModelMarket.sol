@@ -16,8 +16,6 @@ contract ModelMarket {
     address public oracleNode;
     uint256 public platformFeePercentage;
 
-    uint256 public constant STAKE_AMOUNT = 0.01 ether;
-
     uint256 public modelCount;
     uint256 public requestCount;
 
@@ -31,6 +29,7 @@ contract ModelMarket {
         string ipfsHash;
         uint256 price;
         bool isActive;
+        bool isFlagged;
     }
 
     struct InferenceRequest {
@@ -47,28 +46,45 @@ contract ModelMarket {
     
     mapping(uint256 => Model) public models;
     mapping(uint256 => InferenceRequest) public requests;
+    mapping(address => mapping(uint256 => uint256)) public trialCounts;
 
     // ============================================
     // Events
     // ============================================
 
     event ModelRegistered(
-        uint256 modelId,
+        uint256 indexed modelId,
+        address indexed owner,
         string cid,
-        address owner
+        uint256 price
     );
 
     event InferenceRequested(
-        uint256 requestId,
-        uint256 modelId,
-        address user,
+        uint256 indexed requestId,
+        uint256 indexed modelId,
+        address indexed user,
         uint256 amount,
         string input
     );
 
     event InferenceSettled(
-        uint256 requestId,
-        address developer,
+        uint256 indexed requestId,
+        address indexed developer,
+        uint256 amount
+    );
+
+    event TrialRequested(
+        uint256 indexed modelId,
+        address indexed user
+    );
+
+    event ModelFlagged(
+        uint256 indexed modelId
+    );
+
+    event RefundClaimed(
+        uint256 indexed requestId,
+        address indexed user,
         uint256 amount
     );
 
@@ -86,13 +102,19 @@ contract ModelMarket {
         platformFeePercentage = 5;
     }
 
+    event ModelRegistered(
+        uint256 modelId,
+        string cid,
+        address owner
+    );
+
     /**
-     * @notice Registers a new AI model to the marketplace with an anti-spam fee.
-     * @param _cid The IPFS hash containing the model's metadata or data.
+     * @notice Publishes a new AI model to the marketplace.
+     * @param _cid The IPFS hash (CID) containing the model's metadata or data.
      * @param _price The price per inference request in wei.
      */
-    function registerModel(string memory _cid, uint256 _price) external payable {
-        require(msg.value == STAKE_AMOUNT, "Incorrect stake amount");
+    function registerModel(string memory _cid, uint256 _price) public payable {
+        require(msg.value == 0.01 ether, "Staking fee of 0.01 MATIC required");
         modelCount++;
         
         models[modelCount] = Model({
@@ -100,10 +122,9 @@ contract ModelMarket {
             owner: msg.sender,
             ipfsHash: _cid,
             price: _price,
-            isActive: true
+            isActive: true,
+            isFlagged: false
         });
-
-        payable(admin).transfer(msg.value);
 
         emit ModelRegistered(modelCount, _cid, msg.sender);
     }
@@ -117,6 +138,7 @@ contract ModelMarket {
         
         Model storage model = models[_modelId];
         require(model.isActive, "Model is not active");
+        require(!model.isFlagged, "Model is flagged for low quality");
         require(msg.value == model.price, "Incorrect payment amount");
 
         requestCount++;
@@ -130,6 +152,19 @@ contract ModelMarket {
         });
 
         emit InferenceRequested(requestCount, _modelId, msg.sender, msg.value, _input);
+    }
+
+    /**
+     * @notice Requests a free trial inference for a model.
+     * @param _modelId The unique identifier of the target model.
+     */
+    function requestTrial(uint256 _modelId) public {
+        require(_modelId > 0 && _modelId <= modelCount, "Model does not exist");
+        require(trialCounts[msg.sender][_modelId] < 3, "Trial limit exceeded for this model");
+        
+        trialCounts[msg.sender][_modelId]++;
+        
+        emit TrialRequested(_modelId, msg.sender);
     }
 
     /**
@@ -164,6 +199,40 @@ contract ModelMarket {
         payable(owner).transfer(developerAmount);
 
         emit InferenceSettled(_requestId, owner, developerAmount);
+    }
+
+    /**
+     * @notice Flags a model for poor quality (only callable by admin/backend).
+     * @param _modelId The unique identifier of the model to flag.
+     */
+    function flagModel(uint256 _modelId) public {
+        require(msg.sender == admin, "Only admin can flag models");
+        require(_modelId > 0 && _modelId <= modelCount, "Model does not exist");
+        
+        models[_modelId].isFlagged = true;
+        
+        emit ModelFlagged(_modelId);
+    }
+
+    /**
+     * @notice Claims a refund for an incomplete inference request on a flagged model.
+     * @param _requestId The ID of the unsettled request.
+     */
+    function claimRefund(uint256 _requestId) public {
+        require(_requestId > 0 && _requestId <= requestCount, "Invalid request ID");
+        
+        InferenceRequest storage req = requests[_requestId];
+        require(req.user == msg.sender, "Not your request");
+        require(!req.isCompleted, "Request already completed/settled");
+        
+        Model storage model = models[req.modelId];
+        require(model.isFlagged, "Model is not flagged");
+
+        req.isCompleted = true; // Mark as resolved so it can't be double-refunded
+
+        payable(msg.sender).transfer(req.amountPaid);
+
+        emit RefundClaimed(_requestId, msg.sender, req.amountPaid);
     }
 
     // ============================================

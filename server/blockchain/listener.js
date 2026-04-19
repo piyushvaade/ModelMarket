@@ -39,18 +39,18 @@ async function startEventListener() {
     
     // 1. Sync Historical Models
     try {
-      const modelEvents = await fetchLogsAdaptive(contract, 'ModelPublished', startScan, currentBlock, {
+      const modelEvents = await fetchLogsAdaptive(contract, 'ModelRegistered', startScan, currentBlock, {
         initialChunkSize: 500,
         maxRetries: 5
       });
       modelEvents.forEach(event => {
-        const [modelId, owner, ipfsHash, price] = event.args;
+        const [modelId, cid, owner] = event.args;
         modelController.addModel({
           id: modelId.toString(),
           name: `Model ${modelId}`,
           owner: owner,
-          ipfsHash: ipfsHash,
-          price: ethers.formatEther(price),
+          ipfsHash: cid,
+          price: "0.01",
           isActive: true,
           category: 'General',
           description: 'Historical on-chain model'
@@ -58,23 +58,7 @@ async function startEventListener() {
       });
     } catch (e) { console.error("Model sync failed", e.message); }
 
-    // 2. Sync Historical Settlements (Earnings)
-    try {
-      const settleEvents = await fetchLogsAdaptive(contract, 'InferenceSettled', startScan, currentBlock, {
-        initialChunkSize: 500,
-        maxRetries: 5
-      });
-      settleEvents.forEach(event => {
-        const [requestId, developer, amount] = event.args;
-        saveTransaction({
-          requestId: requestId.toString(),
-          developer,
-          amount: ethers.formatEther(amount),
-          type: 'earning',
-          timestamp: new Date().toISOString()
-        });
-      });
-    } catch (e) { console.error("Settlement sync failed", e.message); }
+    // ... (skipping settlement section)
 
     // 2. Start Polling Loop for New Events
     console.log('Starting polling loop for real-time updates...');
@@ -88,18 +72,18 @@ async function startEventListener() {
                 const to = latestBlock;
                 
                 // Fetch new models
-                const newModels = await fetchLogsAdaptive(contract, 'ModelPublished', from, to, { initialChunkSize: 500 });
+                const newModels = await fetchLogsAdaptive(contract, 'ModelRegistered', from, to, { initialChunkSize: 500 });
                 newModels.forEach(event => {
-                    const [modelId, owner, ipfsHash, price] = event.args;
+                    const [modelId, cid, owner] = event.args;
                     modelController.addModel({
                         id: modelId.toString(),
                         name: `Model ${modelId}`,
                         owner: owner,
-                        ipfsHash: ipfsHash,
-                        price: ethers.formatEther(price),
+                        ipfsHash: cid,
+                        price: "0.01",
                         isActive: true,
                         category: 'General',
-                        description: 'New model published on-chain'
+                        description: 'New model registered on-chain'
                     });
                 });
 

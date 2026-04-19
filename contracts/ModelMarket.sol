@@ -104,22 +104,23 @@ contract ModelMarket {
 
     /**
      * @notice Publishes a new AI model to the marketplace.
-     * @param _ipfsHash The IPFS hash containing the model's metadata or data.
+     * @param _cid The IPFS hash containing the model's metadata or data.
      * @param _price The price per inference request in wei.
      */
-    function publishModel(string memory _ipfsHash, uint256 _price) public {
+    function registerModel(string memory _cid, uint256 _price) public payable {
+        require(msg.value == 0.01 ether, "Staking fee of 0.01 MATIC required");
         modelCount++;
         
         models[modelCount] = Model({
             id: modelCount,
             owner: msg.sender,
-            ipfsHash: _ipfsHash,
+            ipfsHash: _cid,
             price: _price,
             isActive: true,
             isFlagged: false
         });
 
-        emit ModelPublished(modelCount, msg.sender, _ipfsHash, _price);
+        emit ModelRegistered(modelCount, msg.sender, _cid, _price);
     }
 
     /**

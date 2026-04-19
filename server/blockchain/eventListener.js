@@ -15,8 +15,8 @@ if (!fs.existsSync(path.dirname(STATE_FILE))) fs.mkdirSync(path.dirname(STATE_FI
 const CONTRACT_ADDRESS = process.env.CONTRACT_ADDRESS;
 const ABI = [
   "event ModelRegistered(uint256 modelId, string cid, address owner)",
-  "event InferenceRequested(uint256 requestId, uint256 modelId, address user, uint256 amount, string input)",
-  "event InferenceSettled(uint256 requestId, address developer, uint256 amount)"
+  "event InferenceRequested(uint256 indexed requestId, uint256 indexed modelId, address indexed user, uint256 amount, string input)",
+  "event InferenceSettled(uint256 indexed requestId, address indexed developer, uint256 amount)"
 ];
 
 const iface = new ethers.Interface(ABI);
@@ -49,16 +49,9 @@ async function handleEvent(log) {
 
         console.log(`[Sync] Processing ${event.name}...`);
 
-        if (event.name === 'ModelRegistered' || event.name === 'ModelPublished') {
-            // Support both old and new events during the transition
-            let modelId, owner, cid, price;
-            if (event.name === 'ModelRegistered') {
-                [modelId, cid, owner] = event.args;
-                price = "0"; // Price is no longer in the event, fetch later if needed or default
-            } else {
-                [modelId, owner, cid, price] = event.args;
-                price = ethers.formatEther(price);
-            }
+        if (event.name === 'ModelRegistered') {
+            const [modelId, cid, owner] = event.args;
+            const formattedPrice = "0.01"; // Fallback as price is not in this version's event
 
             // In a real IPFS scenario, we would fetch(https://ipfs.io/ipfs/${cid})
             // For MVP, we parse the CID string if it contains mock JSON, or use fallbacks
@@ -78,7 +71,7 @@ async function handleEvent(log) {
                 name: name,
                 owner: owner,
                 ipfsHash: cid,
-                price: price || "0",
+                price: formattedPrice || "0",
                 isActive: true,
                 category: 'General',
                 description: description
