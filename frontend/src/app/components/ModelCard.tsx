@@ -137,7 +137,7 @@ export function ModelCard({ model, loading }: ModelCardProps) {
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-lg font-black text-primary leading-none mb-1">{formatCurrency(model.pricePerUse || 0)}</div>
+                <div className="text-lg font-black text-primary leading-none mb-1">{formatCurrency(model.pricePerUse || model.price || 0)}</div>
                 <div className="text-[9px] text-muted-foreground uppercase font-black tracking-widest">per use</div>
               </div>
             </div>

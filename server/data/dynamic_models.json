@@ -1,1 +1,28 @@
+<<<<<<< HEAD
 []
+=======
+[
+  {
+    "id": "2",
+    "name": "opus",
+    "owner": "0xd26Dfba2665B09Be11FCBA7A88c01b8f37c4A501",
+    "ipfsHash": "{\"name\":\"opus\",\"description\":\" 1.o\",\"category\":\"Multimodal\"}",
+    "price": "0",
+    "isActive": true,
+    "category": "Multimodal",
+    "description": " 1.o",
+    "rating": 5,
+    "usageCount": 0
+  },
+  {
+    "id": "3",
+    "name": "opus 2.o",
+    "owner": "0xd26Dfba2665B09Be11FCBA7A88c01b8f37c4A501",
+    "ipfsHash": "{\"name\":\"opus 2.o\",\"description\":\"2.o\",\"category\":\"Code\"}",
+    "price": "0",
+    "isActive": true,
+    "category": "General",
+    "description": "2.o"
+  }
+]
+>>>>>>> 7c5a5b0a1bae42862849c7a1aed6dd447bfb0e11
