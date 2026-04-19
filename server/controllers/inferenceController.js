@@ -59,9 +59,8 @@ exports.getUserHistory = async (req, res) => {
     const { wallet } = req.params;
     const addr = wallet.toLowerCase();
     
-    // 1. Get in-memory requests
     const memoryHistory = Array.from(requests.values())
-      .filter(r => r.userWallet.toLowerCase() === addr && !r.isTrial);
+      .filter(r => (r.userWallet || "").toLowerCase() === addr);
       
     // 2. Get persistent transactions
     const transactions = getData(TX_PATH);
@@ -94,7 +93,7 @@ exports.getUserHistory = async (req, res) => {
 
 exports.submitTrial = async (req, res) => {
   try {
-    const { modelId, input } = req.body;
+    const { modelId, input, userWallet } = req.body;
     const ip = req.ip || 'anonymous';
     
     // Check trial limits
@@ -112,7 +111,7 @@ exports.submitTrial = async (req, res) => {
     requests.set(requestId, {
       requestId,
       modelId,
-      userWallet: 'TRIAL_USER',
+      userWallet: userWallet || 'TRIAL_USER',
       input,
       status: 'pending',
       isTrial: true,

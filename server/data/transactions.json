@@ -26,5 +26,44 @@
     "completedAt": "2026-04-19T00:42:13.185Z",
     "type": "inference",
     "timestamp": "2026-04-19T00:42:13.185Z"
+  },
+  {
+    "requestId": "trial_1776572788390",
+    "modelId": "1",
+    "userWallet": "0x90c5A8186c7D3c19Bd16652693eAe1F8c93849e7",
+    "input": "Test prompt for dynamic dashboard",
+    "status": "completed",
+    "isTrial": true,
+    "createdAt": "2026-04-19T04:26:28.390Z",
+    "output": "This is a mock AI response. The system detected your prompt and processed it via a simulated decentralized node.",
+    "completedAt": "2026-04-19T04:26:28.690Z",
+    "type": "inference",
+    "timestamp": "2026-04-19T04:26:28.691Z"
+  },
+  {
+    "requestId": "trial_1776572996700",
+    "modelId": "1",
+    "userWallet": "0x90c5A8186c7D3c19Bd16652693eAe1F8c93849e7",
+    "input": "hi ",
+    "status": "completed",
+    "isTrial": true,
+    "createdAt": "2026-04-19T04:29:56.700Z",
+    "output": "This is a mock AI response. The system detected your prompt and processed it via a simulated decentralized node.",
+    "completedAt": "2026-04-19T04:29:56.763Z",
+    "type": "inference",
+    "timestamp": "2026-04-19T04:29:56.764Z"
+  },
+  {
+    "requestId": "trial_1776572996719",
+    "modelId": "2",
+    "userWallet": "0x90c5A8186c7D3c19Bd16652693eAe1F8c93849e7",
+    "input": "hi ",
+    "status": "completed",
+    "isTrial": true,
+    "createdAt": "2026-04-19T04:29:56.719Z",
+    "output": "This is a mock AI response. The system detected your prompt and processed it via a simulated decentralized node.",
+    "completedAt": "2026-04-19T04:29:56.787Z",
+    "type": "inference",
+    "timestamp": "2026-04-19T04:29:56.788Z"
   }
 ]

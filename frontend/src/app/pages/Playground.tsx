@@ -8,8 +8,10 @@ import { toast } from "sonner";
 import { Play, Star, AlertTriangle, ExternalLink } from "lucide-react";
 import { Link } from "react-router";
 import { cn } from "../lib/utils";
+import { useWallet } from "../contexts/WalletContext";
 
 export function Playground() {
+  const { isConnected, address } = useWallet();
   const [models, setModels] = useState<any[]>([]);
   const [selectedModelIds, setSelectedModelIds] = useState<string[]>([]);
   const [input, setInput] = useState("");
@@ -60,7 +62,7 @@ export function Playground() {
 
     await Promise.all(selectedModelIds.map(async (modelId) => {
       try {
-        const res = await submitTrial({ modelId, input });
+        const res = await submitTrial({ modelId, input, userWallet: address || undefined });
         
         return new Promise<void>((resolve) => {
           const poll = setInterval(async () => {

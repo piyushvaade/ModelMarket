@@ -1,4 +1,4 @@
-const BASE_URL = '/api';
+const BASE_URL = 'http://127.0.0.1:3000/api';
 
 export async function fetchModels() {
   const response = await fetch(`${BASE_URL}/models`);
@@ -61,4 +61,51 @@ export async function fetchUserHistory(wallet: string) {
   const response = await fetch(`${BASE_URL}/inference/user/${wallet}`);
   if (!response.ok) throw new Error('Failed to fetch history');
   return response.json();
+}
+
+export async function fetchModelsFromChain() {
+  try {
+    const { ethers } = await import("ethers");
+    const { CONTRACT_ADDRESS, CONTRACT_ABI } = await import("./blockchain");
+    
+    // Always use a reliable RPC provider for reading on-chain data to avoid network mismatch errors in the wallet
+    const provider = new ethers.JsonRpcProvider("https://rpc-amoy.polygon.technology");
+    const contract = new ethers.Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
+    
+    // Check if modelCount is available
+    let count;
+    try {
+      count = await contract.modelCount();
+    } catch (e) {
+      console.warn("modelCount not available, contract might be different version");
+      return [];
+    }
+
+    const models = [];
+    for (let i = 1; i <= Number(count); i++) {
+      try {
+        const m = await contract.models(i);
+        const owner = await contract.ownershipData(i); // Check singleOwner
+        
+        models.push({
+          id: m.id.toString(),
+          name: m.name,
+          ipfsHash: m.ipfsHash,
+          pricePerUse: Number(ethers.formatEther(m.price)),
+          status: m.isActive ? "Active" : "Inactive",
+          category: "Blockchain",
+          usageCount: 0,
+          revenue: 0,
+          authorAddress: owner.singleOwner,
+          isChainData: true
+        });
+      } catch (e) {
+        console.error(`Error fetching model ${i}:`, e);
+      }
+    }
+    return models;
+  } catch (error) {
+    console.error("fetchModelsFromChain failed:", error);
+    return [];
+  }
 }
