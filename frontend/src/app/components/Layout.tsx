@@ -6,6 +6,7 @@ import { Button } from "./ui/Button";
 import { WalletDialog } from "./WalletDialog";
 import { useState } from "react";
 import { cn } from "../lib/utils";
+import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_ITEMS = [
   { path: "/", label: "Explore", icon: Compass },
@@ -96,6 +97,7 @@ export function Layout() {
         {/* Top Header */}
         <header className="sticky top-0 z-30 border-b border-border/40 bg-background/60 backdrop-blur-md">
           <div className="flex h-16 items-center justify-end px-8 gap-5">
+            <ThemeToggle />
             <button className="flex items-center justify-center h-10 w-10 rounded-full hover:bg-accent transition-all hover:scale-105 active:scale-95 group relative">
               <Bell className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
               <div className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-destructive border-2 border-background" />
