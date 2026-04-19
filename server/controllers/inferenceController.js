@@ -1,5 +1,14 @@
 const { v4: uuidv4 } = require('uuid');
+const fs = require('fs');
+const path = require('path');
 const aiService = require('../services/aiService');
+
+const TX_PATH = path.join(__dirname, '../data/transactions.json');
+
+function getData(p) {
+    try { return JSON.parse(fs.readFileSync(p, 'utf8')); }
+    catch (e) { return []; }
+}
 
 // In-memory store for demo
 const requests = new Map();
@@ -48,15 +57,33 @@ exports.getInferenceStatus = async (req, res) => {
 exports.getUserHistory = async (req, res) => {
   try {
     const { wallet } = req.params;
-    const history = Array.from(requests.values())
-      .filter(r => r.userWallet.toLowerCase() === wallet.toLowerCase() && !r.isTrial)
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    const addr = wallet.toLowerCase();
+    
+    // 1. Get in-memory requests
+    const memoryHistory = Array.from(requests.values())
+      .filter(r => r.userWallet.toLowerCase() === addr && !r.isTrial);
+      
+    // 2. Get persistent transactions
+    const transactions = getData(TX_PATH);
+    const fileHistory = transactions.filter(tx => 
+        (tx.user || tx.userWallet || "").toLowerCase() === addr || 
+        (tx.developer || "").toLowerCase() === addr
+    );
+
+    // Merge and deduplicate by requestId
+    const mergedMap = new Map();
+    [...fileHistory, ...memoryHistory].forEach(item => {
+      mergedMap.set(item.requestId.toString(), item);
+    });
+
+    const history = Array.from(mergedMap.values())
+      .sort((a, b) => new Date(b.createdAt || b.timestamp) - new Date(a.createdAt || a.timestamp));
       
     // Inject flagged status for refunds
     const { flaggedModels } = require('./modelController');
     const result = history.map(r => ({
       ...r,
-      isFlagged: flaggedModels ? flaggedModels.has(r.modelId.toString()) : false
+      isFlagged: flaggedModels ? flaggedModels.has((r.modelId || "").toString()) : false
     }));
     
     res.json(result);
@@ -109,15 +136,46 @@ exports.submitTrial = async (req, res) => {
 
 exports.processInference = async (requestId, modelId, input, isTrial = false) => {
   try {
-    const request = requests.get(requestId);
+    let request = requests.get(requestId);
+    if (!request) {
+        // Handle on-chain request detection
+        request = {
+            requestId,
+            modelId,
+            userWallet: 'ON_CHAIN_USER', // Will be updated by event listener if needed
+            input,
+            status: 'pending',
+            createdAt: new Date()
+        };
+        requests.set(requestId, request);
+    }
     request.status = 'processing';
 
     const aiResponse = await aiService.runInference(requestId, modelId, input, isTrial);
     
-    request.status = 'completed';
-    request.output = aiResponse.output;
-    request.signature = aiResponse.signature;
-    request.completedAt = new Date();
+    if (request) {
+      request.status = 'completed';
+      request.output = aiResponse.output;
+      request.signature = aiResponse.signature;
+      request.completedAt = new Date();
+      
+      // Save to persistent transactions
+      try {
+        const transactions = getData(TX_PATH);
+        const txRecord = {
+          ...request,
+          type: 'inference',
+          timestamp: new Date().toISOString()
+        };
+        // Avoid duplicates
+        if (!transactions.some(t => t.requestId === txRecord.requestId)) {
+            transactions.push(txRecord);
+            fs.writeFileSync(TX_PATH, JSON.stringify(transactions, null, 2));
+        }
+      } catch (e) {
+        console.error("Failed to persist transaction:", e.message);
+      }
+    }
     
     // Perform on-chain settlement ONLY if it's a numeric on-chain requestId
     const isNumeric = /^\d+$/.test(requestId);
@@ -146,3 +204,6 @@ exports.processInference = async (requestId, modelId, input, isTrial = false) =>
     }
   }
 };
+
+
+

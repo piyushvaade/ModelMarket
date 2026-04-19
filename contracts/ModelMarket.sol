@@ -53,22 +53,23 @@ contract ModelMarket {
     // ============================================
 
     event ModelPublished(
-        uint256 modelId,
-        address owner,
+        uint256 indexed modelId,
+        address indexed owner,
         string ipfsHash,
         uint256 price
     );
 
     event InferenceRequested(
-        uint256 requestId,
-        uint256 modelId,
-        address user,
-        uint256 amount
+        uint256 indexed requestId,
+        uint256 indexed modelId,
+        address indexed user,
+        uint256 amount,
+        string input
     );
 
     event InferenceSettled(
-        uint256 requestId,
-        address developer,
+        uint256 indexed requestId,
+        address indexed developer,
         uint256 amount
     );
 
@@ -125,7 +126,7 @@ contract ModelMarket {
      * @notice Requests an inference from a listed model by paying the required price.
      * @param _modelId The unique identifier of the target model.
      */
-    function requestInference(uint256 _modelId) public payable {
+    function requestInference(uint256 _modelId, string memory _input) public payable {
         require(_modelId > 0 && _modelId <= modelCount, "Model does not exist");
         
         Model storage model = models[_modelId];
@@ -143,7 +144,7 @@ contract ModelMarket {
             isCompleted: false
         });
 
-        emit InferenceRequested(requestCount, _modelId, msg.sender, msg.value);
+        emit InferenceRequested(requestCount, _modelId, msg.sender, msg.value, _input);
     }
 
     /**

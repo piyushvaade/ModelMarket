@@ -2,11 +2,11 @@ const axios = require('axios');
 
 exports.runInference = async (requestId, modelId, input, isTrial = false) => {
   try {
-    const FASTAPI_URL = process.env.FASTAPI_URL || 'http://localhost:8001';
-    const FASTAPI_API_KEY = process.env.FASTAPI_API_KEY || 'backend-secret-key-123';
+    const INFERENCE_URL = process.env.INFERENCE_URL || 'http://localhost:8001';
+    const API_KEY_SECRET = process.env.API_KEY_SECRET || 'default-backend-secret';
     
     try {
-      const response = await axios.post(`${FASTAPI_URL}/infer`, {
+      const response = await axios.post(`${INFERENCE_URL}/infer`, {
         modelId,
         requestId: requestId || `simulation_${Date.now()}`,
         input,
@@ -14,7 +14,7 @@ exports.runInference = async (requestId, modelId, input, isTrial = false) => {
         isTrial
       }, { 
         headers: {
-          'X-API-KEY': FASTAPI_API_KEY
+          'X-API-KEY': API_KEY_SECRET
         },
         timeout: 30000 
       });

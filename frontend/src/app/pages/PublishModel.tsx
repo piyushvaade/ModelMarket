@@ -71,7 +71,7 @@ export function PublishModel() {
       
       // Force a minimum of 30 Gwei for the priority fee (tip) as Amoy sometimes requires it
       const minTip = ethers.parseUnits("30", "gwei");
-      const maxPriorityFeePerGas = feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas > minTip
+      const maxPriorityFeePerGas = (feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas > minTip)
         ? (feeData.maxPriorityFeePerGas * 150n) / 100n 
         : minTip;
 

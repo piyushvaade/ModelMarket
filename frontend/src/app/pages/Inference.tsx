@@ -54,16 +54,17 @@ export function Inference() {
         
         console.log("Requesting inference on-chain...");
         
+        // Fetch current fee data from the network
+        const feeData = await provider.getFeeData();
+        
         // Force a minimum of 30 Gwei for the priority fee (tip) as Amoy sometimes requires it
         const minTip = ethers.parseUnits("30", "gwei");
-        const feeData = await provider.getFeeData();
-        const maxPriorityFeePerGas = feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas > minTip
+        const maxPriorityFeePerGas = (feeData.maxPriorityFeePerGas && feeData.maxPriorityFeePerGas > minTip)
           ? (feeData.maxPriorityFeePerGas * 150n) / 100n 
           : minTip;
 
-        const price = modelData.price || modelData.pricePerUse || 0;
         const tx = await contract.requestInference(id, userInput, {
-          value: ethers.parseEther(price.toString()),
+          value: ethers.parseEther(modelData.pricePerUse.toString()),
           maxPriorityFeePerGas: maxPriorityFeePerGas,
           maxFeePerGas: (feeData.maxFeePerGas || ethers.parseUnits("50", "gwei")) + minTip
         });
@@ -244,7 +245,7 @@ export function Inference() {
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Cost</span>
-              <span>{formatCurrency(model.price || model.pricePerUse || 0)}</span>
+              <span>{formatCurrency(model.pricePerUse)}</span>
             </div>
           </div>
         </div>

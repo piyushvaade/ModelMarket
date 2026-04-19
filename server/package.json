@@ -25,6 +25,7 @@
   "nodemonConfig": {
     "ignore": [
       "data/*"
-    ]
+    ],
+    "delay": "2500"
   }
 }

@@ -100,7 +100,7 @@ async function startListener() {
 
   // 2. Real-time Listening
   const events = [
-    { contract: modelRegistry, name: "ModelRegistered" },
+    { contract: modelRegistry, name: "ModelPublished" },
     { contract: paymentEscrow, name: "InferenceRequested" },
     { contract: paymentEscrow, name: "InferenceSettled" }
   ];
