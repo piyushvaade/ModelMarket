@@ -1,4 +1,4 @@
-export const CONTRACT_ADDRESS = "0x25B46b4e37c3cbD8B9A28E1051d3771aaa7Db416";
+export const CONTRACT_ADDRESS = "0x7DAf9133B192942059e68aDC7ee12d467a59082C";
 
 export const CONTRACT_ABI = [
   "function registerModel(string _cid, uint256 _price, uint256 _subscriptionPrice) public payable",

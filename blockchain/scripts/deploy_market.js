@@ -17,7 +17,7 @@ async function main() {
   const ModelMarket = await ethers.getContractFactory("ModelMarket");
   const modelMarket = await ModelMarket.deploy(oracleNodeAddress, {
       gasPrice: ethers.parseUnits("26", "gwei"),
-      gasLimit: 3500000
+      gasLimit: 2500000
   });
   await modelMarket.waitForDeployment();
   

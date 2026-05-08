@@ -1,122 +1,119 @@
-# 🚀 ModelMarket — Decentralized AI Model Marketplace
+# <p align="center">🚀 ModelMarket — Decentralized AI Marketplace</p>
 
-ModelMarket is a blockchain-powered AI marketplace that enables developers to monetize their AI architectures directly and transparently through decentralized compute nodes.
+<p align="center">
+  <img src="banner.png" alt="ModelMarket Banner" width="100%">
+</p>
 
----
-
-## 💡 Overview
-
-### The Problem
-The current AI ecosystem is heavily centralized, dominated by platforms like OpenAI, AWS, and Hugging Face. This leads to:
-*   Loss of ownership for developers over their models.
-*   Limited and opaque monetization opportunities.
-*   High infrastructure dependency and costs.
-*   Lack of transparency in revenue and usage.
-
-### Our Solution
-ModelMarket creates a **trustless ecosystem** where:
-*   **Ownership**: Models are registered on-chain and linked to wallet identities.
-*   **Storage**: Models are stored on IPFS (decentralized and immutable).
-*   **Monetization**: Smart contracts enable pay-per-use access and automatic revenue distribution.
-*   **Transparency**: All transactions and interactions are recorded on-chain.
+<p align="center">
+  <img src="https://img.shields.io/badge/Blockchain-Polygon-8247E5?style=for-the-badge&logo=polygon&logoColor=white" alt="Polygon">
+  <img src="https://img.shields.io/badge/AI-FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white" alt="FastAPI">
+  <img src="https://img.shields.io/badge/Frontend-React-61DAFB?style=for-the-badge&logo=react&logoColor=black" alt="React">
+  <img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License">
+</p>
 
 ---
 
-## 🚀 Setup & Getting Started
+## 🌟 Overview
 
-### Prerequisites
-- **Node.js**: v18+
-- **MetaMask**: Browser extension for blockchain interaction
-- **Python**: 3.10+ (for inference engine)
+**ModelMarket** is a next-generation, decentralized AI marketplace built on the Polygon blockchain. It empowers AI researchers and developers to monetize their architectures directly, while providing consumers with trustless, pay-per-use access to state-of-the-art models.
 
-### 1. Backend Setup (Node.js)
+### 🛑 The Problem
+Centralized AI platforms often create bottlenecks, high costs, and lack of transparency. Developers lose ownership of their models, and consumers are locked into specific ecosystems.
+
+### ✅ Our Solution
+ModelMarket leverages blockchain and IPFS to create a **sovereign AI economy**:
+- **True Ownership**: Models are on-chain assets linked to your wallet.
+- **Decentralized Storage**: Model metadata and weights are stored securely on IPFS.
+- **Trustless Monetization**: Smart contracts automate revenue distribution without intermediaries.
+- **Full Transparency**: Every inference and transaction is verifiable on the blockchain.
+
+---
+
+## 🛠️ Tech Stack
+
+- **Blockchain**: Polygon Amoy Testnet, Solidity Smart Contracts.
+- **Storage**: IPFS (Infura/Pinata).
+- **Frontend**: React, Vite, Ethers.js, Framer Motion, Lucide Icons.
+- **Orchestration**: Node.js, Express.js.
+- **Inference Engine**: Python 3.10+, FastAPI, PyTorch.
+
+---
+
+## 🚀 Getting Started
+
+### 📦 Prerequisites
+- **Node.js** (v18+)
+- **Python** (3.10+)
+- **MetaMask** Browser Extension
+
+### 🔧 Installation & Setup
+
+#### 1. Smart Contract & Backend
 ```bash
 cd server
 npm install
 ```
-Create a `.env` file in the `server` directory:
+Create a `.env` file:
 ```env
 PORT=3000
 RPC_URL=https://rpc-amoy.polygon.technology
-CONTRACT_ADDRESS=0x...
+CONTRACT_ADDRESS=your_contract_address
 PRIVATE_KEY=your_private_key
 FASTAPI_URL=http://localhost:8001
 ```
-Start the server:
+Start the orchestration server:
 ```bash
 npm start
 ```
 
-### 2. Frontend Setup (React)
+#### 2. Frontend Dashboard
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Open [http://localhost:5173](http://localhost:5173) in your browser.
 
-### 3. Inference Engine Setup (FastAPI)
+#### 3. Inference Engine
 ```bash
 cd inference
 python -m venv venv
-.\venv\Scripts\activate
+source venv/bin/activate  # On Windows: .\venv\Scripts\activate
 pip install -r requirements.txt
 python main.py
 ```
 
 ---
 
-## 🏗️ Architecture
+## 🏗️ Project Structure
 
-- **Frontend**: React, Vite, Ethers.js, Lucide React, Framer Motion.
-- **Backend (Orchestration)**: Node.js, Express.js, Ethers.js (Event Listeners).
-- **Inference Layer**: FastAPI, Python, PyTorch.
-- **Blockchain**: Polygon Amoy Testnet.
-- **Storage**: IPFS for model weights and metadata.
-
----
-
-## 👥 Target Users
-
-### 1. AI Developers / Model Creators
-- ML engineers and researchers wanting to monetize models without losing control.
-- Need ownership, transparency, and direct earnings.
-
-### 2. Application Developers / Model Consumers
-- Developers building AI-powered applications needing affordable, specialized models.
-- Want trustless access without platform lock-in.
+```bash
+├── blockchain/      # Smart contract deployment & configuration
+├── contracts/        # Solidity source files
+├── frontend/         # React-based user dashboard
+├── inference/        # Python-based model execution layer
+├── server/           # Node.js orchestration layer
+└── test/             # Testing suites
+```
 
 ---
 
-## 🎯 MVP Scope
-
-The MVP focuses on delivering a **working end-to-end pipeline**:
-*   **Model Registration**: Upload and registration via IPFS + Blockchain.
-*   **Marketplace**: Discovery portal for high-performance AI architectures.
-*   **Pay-per-inference**: Secure access via smart contracts.
-*   **Revenue Flow**: Automatic distribution of funds to model owners.
-*   **Authentication**: Wallet-based login (MetaMask).
+## 🎯 MVP Features
+- [x] **Model Registration**: Seamlessly upload models via IPFS.
+- [x] **Global Marketplace**: Browse and discover AI models.
+- [x] **Pay-per-Inference**: Pay only for what you use via smart contracts.
+- [x] **Automated Revenue**: Instant payouts to creators.
+- [x] **Web3 Auth**: Secure wallet-based authentication.
 
 ---
 
-## ❌ Out of Scope (Post-MVP)
-- Zero-knowledge proofs or advanced verification.
-- Fully decentralized compute network (multi-node consensus).
-- Tokenomics (staking, slashing, governance).
-- Model encryption and privacy layers.
-
----
-
-## 🛠 Technical Documentation
-
-For detailed setup, deployment, and integration instructions, refer to the following guides in the `blockchain/` directory:
-
-*   **[Setup Guide](file:///c:/Users/SHAHID/OneDrive/Desktop/check1/Mavericks_Syn3rgy/blockchain/SETUP_GUIDE.md)**: Network configuration, faucets, and deployment commands.
-*   **[Smart Contract Interfaces](file:///c:/Users/SHAHID/OneDrive/Desktop/check1/Mavericks_Syn3rgy/blockchain/CONTRACT_INTERFACES.md)**: ABI details, events, and function signatures.
-*   **[Frontend Integration](file:///c:/Users/SHAHID/OneDrive/Desktop/check1/Mavericks_Syn3rgy/blockchain/FRONTEND_INTEGRATION.md)**: MetaMask connection and transaction handling.
-*   **[Full Layer Validation](file:///c:/Users/SHAHID/OneDrive/Desktop/check1/Mavericks_Syn3rgy/blockchain/FULL_LAYER_VALIDATION.md)**: End-to-end testing and troubleshooting.
+## 🤝 Contributing
+Contributions are welcome! Please feel free to submit a Pull Request.
 
 ---
 
 ## 📜 License
-MIT License
+Distributed under the MIT License. See `LICENSE` for more information.
+
+<p align="center">
+  Built with ❤️ by the Mavericks Team
+</p>
